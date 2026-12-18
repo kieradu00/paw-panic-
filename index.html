@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paw Panic! · Three-Round Party Match</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #101d2a; color: #eef7ff; font: 16px system-ui }
+  main { width: min(94%, 680px); margin: 35px auto }
+  h1 { margin-bottom: 4px }
+  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+  input, button, select { padding: 8px 12px; font: inherit; border-radius: 6px; border: 0 }
+  input { width: 140px }
+  button { cursor: pointer; background: #b7e5ff; color: #101d2a }
+  canvas { width: 100%; display: block; border-radius: 8px; background: #173a53 }
+  #status { min-height: 24px }
+  .roster { flex: 1 1 100%; border: 0; padding: 4px 0 7px; margin: 0 }
+  .roster legend { padding: 0; margin-bottom: 6px }
+  .character-card {
+    position: relative; display: inline-grid; justify-items: center; gap: 4px; min-width: 122px;
+    padding: 9px 12px 10px; border: 2px solid #81c8ed; border-radius: 12px;
+    background: linear-gradient(150deg, #294966, #1a3045); cursor: pointer;
+  }
+  .character-card:focus-within { outline: 2px solid white; outline-offset: 3px }
+  .character-card input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+  .character-card img { display: block; width: 100px; height: 100px; object-fit: contain; scale: 1.14 }
+  .character-card span { font-weight: 650 }
+  .character-card small { color: #b9e6fa }
+  .character-card:has(input:disabled) { cursor: default; opacity: .75 }
+  #challenge { color: #b7e5ff }
+  #results { background: #1e3246; padding: 12px 18px; margin-bottom: 14px; border-radius: 8px }
+  #results h2 { margin: 0 0 8px; font-size: 1.1rem }
+  #results li { padding: 3px 0 }
+  #results li:first-child { color: #ffdc88 }
+  #results .podium { display: flex; align-items: end; justify-content: center; gap: 8px; padding: 0; list-style: none }
+  #results .podium li { background: #314f77; border-radius: 6px 6px 0 0; padding: 10px; text-align: center; flex: 1; min-width: 0; overflow-wrap: anywhere }
+  #results .podium [data-rank="1"] { order: 1; min-height: 112px; background: #634c29; color: #fff0bd }
+  #results .podium [data-rank="2"] { order: 0; min-height: 88px }
+  #results .podium [data-rank="3"] { order: 2; min-height: 72px }
+  form button:disabled { opacity: .5; cursor: default }
+  [hidden] { display: none !important }
+  body { background: #120d29 }
+  main { width: 100%; margin: 0 }
+  #final-screen { min-height:100svh; padding:clamp(24px,6vw,76px); background:#22163d }
+  #lobby {
+    position:relative; overflow-x:clip; min-height:100svh; isolation:isolate;
+    background:#92658b url('/assets/home/background.png') center / cover;
+    display:grid; place-items:center;
+  }
+  .home-layout { position:relative; width:min(100%,177.77svh); aspect-ratio:16/9 }
+  .home-logo { position:absolute; width:22%; left:5.4%; top:4.5% }
+  .home-logo img { display:block; width:110.21%; height:auto; translate:-3.54% -13.04%; }
+  .utilities { position:absolute; right:4%; top:4%; display:flex; gap:7px; width:23%; align-items:center }
+  .art-button { background:none; padding:0; border:0; display:block; color:inherit; width:100% }
+  .art-button img { width:100%; height:auto; display:block }
+  .art-button:hover:enabled { transform:scale(1.035) }
+  .art-button:focus-visible { outline:3px solid #fff3ae; outline-offset:3px }
+  .showcase { position:absolute; left:29%; width:31%; height:65%; top:10%; pointer-events:none; container-type:inline-size }
+  .pedestal { position:absolute; width:123%; max-width:none; bottom:-10cqw; left:-11.5% }
+  .hero {
+    position:absolute; height:85%; width:auto; max-width:none;
+    left:50%; bottom:calc(30.6cqw - var(--foot-overhang,12%)); translate:var(--foot-x,-50%) 0;
+    animation:breathe 2.8s ease-in-out infinite; transform-origin:calc(-1 * var(--foot-x,-50%)) var(--foot-y,86%);
+  }
+  @keyframes breathe { 0%,100% { transform:none } 50% { transform:scale(1.009,1.022) } }
+  .home-modes { position:absolute; right:5%; top:24%; width:26%; display:grid; gap:clamp(6px,1.1vw,16px) }
+  .mode-button { position:relative; aspect-ratio:3.45; transition:transform .18s ease,filter .18s ease }
+  .utility-button {
+    position:relative; isolation:isolate; display:flex; flex:1 1 0; aspect-ratio:2.925;
+    align-items:center; justify-content:center; gap:.35em; padding:0 .65em; white-space:nowrap;
+    color:#fff9ff; font:750 clamp(9px,1.08vw,21px)/1.08 system-ui,sans-serif;
+    text-shadow:0 1px 2px #231047;
+  }
+  .utility-button img[data-art] { z-index:-1 }
+  .utility-icon { position:relative; flex:0 0 1.08em; height:1.08em; }
+  .utility-button .utility-icon img {
+    position:absolute; left:50%; top:50%; width:var(--icon-width); height:auto; translate:var(--icon-offset);
+    pointer-events:none;
+  }
+  .utility-icon.book { --icon-width:148.4%; --icon-offset:-49.96% -51.4% }
+  .utility-icon.gear { --icon-width:154.8%; --icon-offset:-49.52% -49.6% }
+  .picker button[data-step] { position:relative; aspect-ratio:1 }
+  .home-layout img[data-art] {
+    position:absolute; display:block; max-width:none; width:var(--art-width,100%); height:auto;
+    left:50%; top:50%; translate:var(--art-x,-50%) var(--art-y,-50%); object-fit:initial; pointer-events:none;
+  }
+  .mode-button:hover:enabled { filter:brightness(1.07) }
+  .mode-button:active:enabled { transform:translateY(2px) scale(.985) }
+  .choose-guide { position:absolute; left:7%; top:40%; width:17.7% }
+  .nickname { position:absolute; left:8%; top:59%; display:grid; gap:5px; width:17%; color:#fff5de;
+    font:750 clamp(10px,1.14vw,16px)/1.2 system-ui,sans-serif; text-shadow:0 1px 2px #492653,0 0 5px #492653 }
+  .nickname input { width:100%; padding:8px 12px; border:2px solid #d5a9d7; border-radius:18px;
+    background:linear-gradient(#fff7e8,#f5e8fc); color:#41284d;
+    box-shadow:0 2px 0 #71466d,0 4px 8px #45224d36,inset 0 1px 0 #fff;
+    font:650 clamp(10px,1.2vw,16px)/1.25 system-ui,sans-serif; }
+  .nickname input::placeholder { color:#775f80 }
+  .nickname input:focus-visible { outline:2px solid #ffe39a; outline-offset:2px }
+  .picker { position:absolute; left:13%; right:13%; bottom:5%; display:grid; grid-template-columns:.45fr repeat(6,1fr) .45fr; align-items:center; gap:1.6%; }
+  .avatar { position:relative; isolation:isolate; aspect-ratio:1 }
+  .avatar img[data-art="selected_frame"] { pointer-events:none; z-index:1 }
+  .avatar span { z-index:2 }
+  .avatar span { position:absolute; left:9%; right:9%; bottom:-4%; border-radius:20px; background:#583d78; color:white; font-weight:750; font-size:clamp(8px,1.25vw,16px); padding:2px }
+  .avatar[aria-pressed=true] span { color:#4d2a39; background:#ffe6a0 }
+  .waiting { position:absolute; left:50%; translate:-50% 0; bottom:22%; width:min(93%,420px); background:#281b46f5; border-radius:16px; text-align:center; padding:12px; z-index:2 }
+  .waiting p { margin:6px 0 }
+  .waiting-players { display:flex; justify-content:center; gap:10px; margin:8px 0; }
+  .waiting-players div { min-width:0; max-width:25%; overflow-wrap:anywhere; font-size:.8rem }
+  .waiting-players img { width:48px; display:block; margin:auto }
+  dialog { color:#fff; background:#2c2150; border:1px solid #bda5e2; border-radius:16px; width:min(92vw,440px); padding:22px }
+  dialog::backdrop { background:#140a2ab8 }
+  dialog input { max-width:100%; }
+  dialog form { margin-top:12px }
+  body.reduce-motion *, body.reduce-motion *::before { animation:none !important }
+  @media(prefers-reduced-motion:reduce) { .hero { animation:none !important } }
+  #game { width:100%; height:100svh; display:grid; place-items:center; background:#110d24 }
+  .viewport { width:min(100vw,160svh); aspect-ratio:8/5; position:relative }
+  .viewport canvas { width:100%; height:100%; border-radius:0 }
+  .hud { position:absolute; inset:0 0 auto; display:flex; gap:8px; align-items:flex-start; padding:clamp(6px,1.7vw,20px); pointer-events:none }
+  .hud-info { flex:1; min-width:0; display:grid; gap:4px; justify-items:start }
+  .hud p { margin:0; font-size:clamp(11px,1.7vw,16px); padding:5px 10px; border-radius:10px; background:#160e2bea; color:white }
+  .hud button { pointer-events:auto; min-width:max-content }
+  #round-results { position:absolute; left:50%; bottom:3%; transform:translateX(-50%); width:min(90%,480px); border-radius:12px; background:#1f1539ed; padding:10px 16px; pointer-events:none }
+  #round-results h2 { font-size:1rem; margin:0 0 4px }
+  #round-results ul { margin:0; padding-left:18px }
+
+  @media(max-aspect-ratio: 1/1) {
+    .home-layout { width:100%; min-height:min(720px,100svh); aspect-ratio:auto }
+    .home-logo { width:40%; top:5% }
+    .utilities { width:48%; top:6% }
+    .utility-button { font-size:clamp(8px,2.35vw,16px); gap:.26em; padding-inline:.4em }
+    .showcase { left:19%; width:62%; height:46%; top:13% }
+    .choose-guide { top:50%; left:6%; width:29% }
+    .nickname { top:64%; left:7%; width:35% }
+    .home-modes { top:59%; right:5%; width:43% }
+    .picker { left:4%; right:4%; bottom:5% }
+    .waiting { bottom:18% }
+  }
+  [data-art="quick_match"] { --art-width:153.39%; --art-x:-49.95%; --art-y:-50.35% }
+  [data-art="friends"] { --art-width:143.18%; --art-x:-49.75%; --art-y:-50.28% }
+  [data-art="solo"] { --art-width:157.05%; --art-x:-49.93%; --art-y:-50.48% }
+  [data-art="arrow_left"] { --art-width:151.59%; --art-x:-49.28%; --art-y:-51.58% }
+  [data-art="arrow_right"] { --art-width:149.09%; --art-x:-49.45%; --art-y:-50.72% }
+  [data-art="selected_frame"] { --art-width:161.69%; --art-x:-49.48%; --art-y:-50.50% }
+  [data-art="avatar_kiko"] { --art-width:111.60%; --art-x:-49.16%; --art-y:-50.52% }
+  [data-art="avatar_capy"] { --art-width:123.28%; --art-x:-49.44%; --art-y:-50.20% }
+  [data-art="avatar_pingu"] { --art-width:126.08%; --art-x:-49.00%; --art-y:-51.00% }
+  [data-art="avatar_momo"] { --art-width:126.08%; --art-x:-49.16%; --art-y:-51.12% }
+  [data-art="avatar_ducky"] { --art-width:128.86%; --art-x:-49.16%; --art-y:-50.36% }
+  [data-art="avatar_shark"] { --art-width:124.73%; --art-x:-49.32%; --art-y:-50.64% }
+  [data-art="top_button_bg"] { --art-width:199.63%; --art-x:-49.95%; --art-y:-53.87% }
+  #game:has(.ice-view,.color-view,.bomb-view) { overflow:clip }
+  .viewport.ice-view, .viewport.color-view, .viewport.bomb-view { width:min(100vw,177.77svh); aspect-ratio:16/9 }
+  :is(.ice-view,.color-view,.bomb-view) .hud { inset:0; align-items:flex-start; padding:0; }
+  .ice-hud-logo { display:none }
+  :is(.ice-view,.color-view,.bomb-view) .ice-hud-logo { display:block; position:absolute; left:.26%; top:-1.4%; width:12%; }
+  :is(.ice-view,.color-view,.bomb-view) .hud #challenge { display:none }
+  :is(.ice-view,.color-view,.bomb-view) #status { position:absolute; top:12%; left:13%; }
+  .ice-art { position:absolute; }
+  .ice-panel-art {
+    position:absolute; width:var(--art-width); height:auto; max-width:none;
+    left:0; top:0; translate:var(--art-x) var(--art-y); pointer-events:none;
+  }
+  #ice-heading { left:12.8%; top:1.49%; width:18.84%; aspect-ratio:1551/613; }
+  #ice-timer {
+    top:1.38%; left:50%; translate:-50% 0; width:16.1%; aspect-ratio:1831/585;
+    color:#fff8ed; font:850 clamp(10px,2.7vw,48px)/1 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums; text-shadow:0 .07em .1em #542037;
+  }
+  #ice-clock { position:absolute; left:32%; top:8%; width:64%; height:89%; display:grid; place-items:center; }
+  #ice-round, :is(.ice-view,.color-view,.bomb-view) #leave {
+    right:1.32%; width:13.4%; aspect-ratio:1909/433;
+    display:grid; place-items:center; color:#fff6ff; text-shadow:0 .08em .12em #291746;
+    font:800 clamp(8px,1.62vw,30px)/1.1 system-ui,sans-serif; white-space:nowrap;
+    border:0; background:none; padding:0;
+  }
+  #ice-round { top:2.44%; pointer-events:none; }
+  :is(.ice-view,.color-view,.bomb-view) #leave { position:absolute; bottom:2.34%; width:12.7%; opacity:.92; font-size:clamp(7px,1.2vw,22px); }
+  :is(.ice-view,.color-view,.bomb-view) #leave:hover { opacity:1; transform:scale(1.035) }
+  :is(.ice-view,.color-view,.bomb-view) #leave:focus-visible { outline:2px solid #ffdf9b; outline-offset:2px }
+  #leave .ice-button-art { display:none }
+  :is(.ice-view,.color-view,.bomb-view) #leave .ice-button-art { display:block }
+  .ice-hud-text { position:relative; }
+  #ice-controls { left:1.08%; bottom:2.12%; width:16.75%; aspect-ratio:1411/682; }
+  #ice-stats {
+    left:1.14%; top:16.37%; width:15.43%; aspect-ratio:881/744;
+    color:#fff6ff; pointer-events:none; font:750 clamp(7px,1.07vw,18px)/1.12 system-ui,sans-serif;
+  }
+  #ice-score-rows { position:absolute; left:4.7%; right:4.7%; top:8.35%; height:85.9%; display:grid; grid-template-rows:repeat(4,1fr); gap:2.8%; }
+  .ice-score-row {
+    position:relative; display:grid; grid-template-columns:1.38em 1.48em minmax(0,1fr) auto;
+    align-items:center; gap:.35em; padding:0 .26em;
+  }
+  .ice-score-row > :not(.ice-panel-art) { position:relative; }
+  .ice-score-row .ice-score-avatar { width:1.48em; height:1.48em; object-fit:contain; border-radius:50%; }
+  .ice-score-row .ice-score-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ice-score-row b { font-variant-numeric:tabular-nums; }
+  .ice-score-row[data-local] { color:#fff1ac }
+  .ice-score-row[data-leader] { color:#503449 }
+  .ice-rank { position:relative; display:grid; place-items:center; aspect-ratio:820/808; }
+  .ice-rank strong { position:relative; color:#fff6ff; text-shadow:0 1px 2px #261337; }
+  .ice-score-row[data-rank="2"] .ice-rank img { filter:hue-rotate(150deg) saturate(.55) brightness(1.12) }
+  .ice-score-row[data-rank="3"] .ice-rank img { filter:hue-rotate(105deg) saturate(.69) }
+  .ice-score-row[data-leader] .ice-rank img { filter:hue-rotate(155deg) saturate(1.4) brightness(1.25) }
+  [data-hud-art="controls"] { --art-width:125.726%; --art-x:-10.090%; --art-y:-12.289%; }
+  [data-hud-art="ice_title"] { --art-width:132.689%; --art-x:-12.196%; --art-y:-8.901%; }
+  [data-hud-art="leader_row"] { --art-width:108.060%; --art-x:-3.683%; --art-y:-29.972%; }
+  [data-hud-art="leaderboard_panel"] { --art-width:165.380%; --art-x:-19.767%; --art-y:-15.926%; }
+  [data-hud-art="rank_badge"] { --art-width:152.927%; --art-x:-16.826%; --art-y:-18.102%; }
+  [data-hud-art="round_frame"] { --art-width:113.777%; --art-x:-5.755%; --art-y:-20.304%; }
+  [data-hud-art="timer_frame"] { --art-width:118.624%; --art-x:-7.459%; --art-y:-9.116%; }
+  #color-heading { left:12.62%; top:1.6%; width:18.25%; }
+  #color-target { left:55.9%; top:2.34%; width:14.23%; color:white; }
+  .color-view #ice-timer { left:38.2%; width:12.44%; font-size:clamp(9px,2.1vw,38px) }
+  .color-view #ice-stats { width:13.16% }
+  .color-view #ice-controls { width:14.65% }
+  #color-target-swatch { position:absolute; left:5%; top:20%; width:19%; height:58%; background-size:contain; background-repeat:no-repeat; background-position:center; }
+  #color-target-text { position:absolute; left:25%; top:6%; width:71%; height:88%; display:grid; place-items:center;
+    font:850 clamp(7px,1.35vw,25px)/1 system-ui,sans-serif; text-shadow:0 2px #382450; }
+  #color-heading { aspect-ratio:1908/544 }
+  #color-heading img { --art-width:113.83647798742139%; --art-x:-6.031307550644567%; --art-y:-11.602209944751381%; }
+  #color-target { aspect-ratio:1520/454 }
+  #color-target img { --art-width:142.89473684210526%; --art-x:-15.009208103130755%; --art-y:-18.784530386740332%; }
+  #bomb-heading { left:12.8%; top:1.55%; width:19%; aspect-ratio:2039/464 }
+  #bomb-heading img { --art-width:106.52%; --art-x:-2.90%; --art-y:-18.37% }
+  #bomb-status { top:2%; left:60%; padding:.35em .6em; border-radius:1em; background:#54243fee;
+    border:1px solid #ffc78e; color:#fff1df; font:800 clamp(7px,1.3vw,23px)/1.1 system-ui,sans-serif; }
+  #bomb-status { top:2%; left:60%; min-width:17%; text-align:center; }
+  #bomb-status[data-urgent] { background:#a92442; border-color:#ffd0a1; animation:bomb-alert .43s ease-in-out infinite alternate; }
+  @keyframes bomb-alert { to { background:#6b1732; box-shadow:0 0 15px #ff5b43aa; } }
+  @media(prefers-reduced-motion:reduce) { #bomb-status[data-urgent] { animation:none } }
+  #color-target { left:55.5%; width:18.3%; }
+  #color-target-swatch { filter:brightness(1.35) drop-shadow(0 0 .45em #ffdcfb); }
+  #color-intro { left:50%; top:53%; translate:-50% -50%; z-index:2; text-align:center;
+    padding:.48em .9em; border-radius:.8em; background:#3d1a62ed; border:2px solid #ffc881;
+    color:#fff1f9; box-shadow:0 6px 21px #1a0b38a0; white-space:nowrap; pointer-events:none;
+    font:850 clamp(10px,2.1vw,38px)/1.13 system-ui,sans-serif; }
+  #color-intro-count { display:block; font-size:2em; color:#ffe29d; }
+  #final-screen, #transition-screen, .waiting.followup-screen {
+    position:fixed; inset:0; z-index:12; width:auto; min-height:0; padding:0;
+    display:grid; place-items:center; translate:none; border-radius:0; overflow:clip;
+    background:#31204e center/cover no-repeat;
+  }
+  #final-screen { background-image:url('/assets/ui/followup/results/background.png') }
+  .waiting.followup-screen { background-image:url('/assets/home/background.png') }
+  .followup-stage { width:min(100vw,177.77svh); aspect-ratio:16/9; position:relative; container-type:inline-size }
+  .followup-stage .followup-art { position:absolute; display:block; max-width:none; object-fit:contain; pointer-events:none }
+  .followup-text,.followup-button { position:absolute; display:grid; place-items:center; padding:0 .4em; text-align:center;
+    font:800 clamp(7px,1.7cqw,29px)/1.1 'Arial Rounded MT Bold',system-ui,sans-serif;
+    color:#fff5ff; overflow:hidden; }
+  .followup-title { font-size:clamp(9px,2.4cqw,39px); text-shadow:0 2px #402653 }
+  .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.png') center/106% auto no-repeat }
+  .followup-name { color:#fff5ff; justify-items:start; text-align:left; display:block; line-height:1.75; white-space:nowrap; text-overflow:ellipsis }
+  .followup-leader-name,.followup-leader-points { color:#44234e }
+  .followup-rank-message { background-size:auto 137% }
+  .followup-points { justify-items:end; font-variant-numeric:tabular-nums }
+  .followup-placement { text-shadow:0 2px 3px #201137; }
+  .followup-small { font-size:clamp(6px,1cqw,17px) }
+  .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.png') center/109% auto no-repeat; }
+  .followup-count,#start-room,#play-again { background-image:url('/assets/ui/followup/shared/button_gold.png'); color:#48264a; }
+  .followup-button { border:0; border-radius:2em; cursor:pointer; }
+  .followup-button:enabled:hover { filter:brightness(1.13) }
+  .followup-button:focus-visible { outline:2px solid #fff4ad }
+  .followup-button:disabled { filter:grayscale(.7); opacity:.66; cursor:default }
+  .transition-title { color:#442654; text-shadow:0 1px #fff }
+  .previous-score-heading { font-size:clamp(7px,1.3cqw,21px); white-space:nowrap }
+  .transition-rule,.followup-room-name,.followup-room-status { color:#44234e }
+  .followup-room-status { font-size:clamp(7px,1.25cqw,21px) }
+  .followup-room-status.followup-strip { color:#fff5ff }
+  .waiting-players { position:absolute; inset:0; display:block; margin:0; pointer-events:none; }
+  .waiting-logo { position:absolute; top:0; left:.6%; width:12% }
+  #waiting-title { position:absolute; left:31.875%; top:.35%; width:36.25%; height:16.5%; margin:0; display:grid; place-items:center;
+    font:850 clamp(10px,2.7cqw,44px)/1 system-ui,sans-serif; text-shadow:0 2px #4e275f; }
+  .waiting #lobby-status { position:absolute; left:23%; top:28%; width:54%; padding:0; margin:0;
+    font:800 clamp(7px,1.45cqw,24px)/1.1 system-ui,sans-serif; text-shadow:0 1px 5px #27143a; }
+  #settings details a { color:#bcd8ff }
+  #global-music { position:fixed; z-index:20; right:clamp(12px,2vw,32px); bottom:clamp(56px,8vh,78px);
+    width:clamp(36px,4.2vw,67px); aspect-ratio:1; padding:0; border:0; background:none; cursor:pointer }
+  #global-music img { width:100%; height:100%; object-fit:contain; display:block }
+  #global-music:focus-visible { outline:2px solid #fff1ab; border-radius:50% }
+  #global-music:hover { scale:1.07 }
+  #color-target,#bomb-status { top:auto; bottom:2%; left:50%; translate:-50% 0; width:27%; }
+  #bomb-status { aspect-ratio:3.4; background:none; border:0; padding:0; }
+  #bomb-status[data-urgent] .bomb-status-v3 { filter:drop-shadow(0 0 8px #fe6937); }
+  #bomb-status[data-urgent] { animation:none; }
+  #bomb-status #bomb-text { position:absolute; left:26%; right:6%; top:13%; height:74%; display:grid; place-items:center;
+    text-align:center; white-space:pre-line; overflow:hidden; font:850 clamp(8px,1.35vw,25px)/1.15 system-ui; }
+  .color-view #ice-timer { left:50% }
+  .v3-return { background-image:url('/assets/ui/playtest_v3/back_to_lobby.png') !important; color:transparent !important; }
+  :is(.ice-view,.color-view,.bomb-view) #leave .ice-button-art { left:50%; top:50%; width:105.4%; translate:-49.65% -51.04%; }
+  :is(.ice-view,.color-view,.bomb-view) #leave span { opacity:0; }
+  #ice-stats .ice-score-row { grid-template-columns:1.35em 1.8em minmax(0,1fr) 2em; }
+  #ice-stats .ice-score-avatar { width:1.8em;height:1.8em; }
+  .followup-strip { white-space:nowrap; }
+  body:has(.arena-actions #leave) #game:not([hidden]) .arena-actions {
+    position:absolute; bottom:2.34%; right:1.32%; width:18%; height:8%;
+    display:flex; align-items:center; justify-content:flex-end; gap:7%;
+  }
+  :is(.ice-view,.color-view,.bomb-view) .arena-actions #leave {
+    position:relative; right:auto; bottom:auto; width:72%; aspect-ratio:2061/585;
+  }
+  .arena-actions #global-music { position:relative; inset:auto; width:21%; flex:none; }
+  .arena-actions #global-music img { width:var(--music-width); max-width:none; height:auto;
+    position:absolute; left:var(--music-x); top:var(--music-y); }
+  #global-music { --music-width:119.6%; --music-x:-8.5%; --music-y:-9.3%; }
+  #global-music:has(img[src$="music_off.png"]) {
+    --music-width:160.3%; --music-x:-29.4%; --music-y:-2.7%;
+  }
+  .ice-score-row[data-leader] { overflow:hidden; border-radius:.6em; }
+  .ice-score-row[data-leader] > [data-hud-art="leader_row"] {
+    inset:50% auto auto 50%; width:108%; translate:-50% -49%;
+  }
+  #transition-screen .followup-strip { background-size:100% 100%; }
+  .transition-rule-band { font-size:clamp(7px,1.58cqw,26px); text-shadow:0 2px #402653; }
+  .transition-detail { white-space:normal; }
+  .transition-point-name { display:block; line-height:2.35; white-space:nowrap; text-overflow:ellipsis; }
+  .transition-title-label { font-size:clamp(11px,3.8cqw,62px); text-shadow:0 3px #442058; }
+  .transition-title-label.dance { color:#ffe183; }
+  .transition-cover { position:absolute; inset:0; background-position:center; background-size:cover;
+    filter:blur(8px) brightness(.77); transform:scale(1.025); pointer-events:none; }
+  #transition-screen { overflow:hidden; }
+  body:has(#final-screen:not([hidden])) > #global-music {
+    top:calc(50% + min(42.89svh,24.13vw)); bottom:auto; translate:0 -50%;
+  }
+  #outcome-stage #play-again,#outcome-stage #return {
+    background:transparent url('/assets/ui/followup/shared/button_gold.png') center/109% auto no-repeat;
+    color:#48264a; font-size:clamp(9px,1.85cqw,31px);
+  }
+  .followup-stage .transition-thumbnail { border-radius:24px; box-shadow:0 0 0 5px #fff3dc,0 6px 15px #47294f88; }
+
+  #transition-screen {background:#140e29}
+  #transition-screen>.followup-stage {width:100%;height:100%;aspect-ratio:auto}
+  .utilities {width:auto; justify-content:flex-end; gap:clamp(6px,1vw,18px)}
+  .utilities .utility-button {width:clamp(95px,12vw,204px)}
+  #home-music {display:block;position:relative;width:clamp(26px,3.8vw,64px);aspect-ratio:1}
+  #home-music #global-music {position:absolute;inset:0;width:100%}
+  #home-music img {position:absolute;width:var(--music-width);height:auto;left:var(--music-x);top:var(--music-y)}
+  dialog {color:#452456;background:#fff3dd;border:3px solid #aa72e1;border-radius:26px;
+    box-shadow:0 12px 40px #25114090;width:min(88vw,440px);padding:24px;
+    font:750 16px/1.35 'Arial Rounded MT Bold',system-ui,sans-serif}
+  dialog h2,dialog h3 {text-align:center;margin:0 0 12px}
+  dialog .dialog-close {position:absolute;right:13px;top:11px;margin:0}
+  .dialog-close button {border-radius:50%;width:32px;height:32px;padding:0;background:#7846ac;color:#fff;font-size:23px}
+  .dialog-action {min-height:48px;color:white;background:transparent url('/assets/ui/followup/shared/button_purple.png') center/100% 100% no-repeat}
+  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('/assets/ui/followup/shared/button_gold.png');background-size:contain}
+  .dialog-divider {display:flex;align-items:center;gap:12px;margin:10px 0}
+  .dialog-divider::before,.dialog-divider::after {content:"";flex:1;height:1px;background:#d6b7e9}
+  #join-room {display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px}
+  #room-code {box-sizing:border-box;width:100%;border:2px solid #ae82d9;background:#fffaf0;color:#452456;border-radius:12px;text-transform:uppercase}
+  dialog button:focus-visible,dialog input:focus-visible {outline:2px solid #753daf;outline-offset:3px}
+  #help {width:min(88vw,730px);max-height:85svh}
+  .help-controls {display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+  .help-controls img {width:min(42%,235px)}
+  .help-maps {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .help-maps article {text-align:center;border-radius:14px;padding:10px;background:#d6edff}
+  .help-maps article:nth-child(2) {background:#edddff}
+  .help-maps article:nth-child(3) {background:#ffe5bd}
+  .help-maps img {width:62px;height:52px;object-fit:contain}
+  .help-maps p {margin:0;font-size:.88em}
+  #help details {margin-top:12px;font-size:.88em}
+  #waiting-title {left:36%;width:28%;height:13%;font-size:clamp(10px,2.4cqw,38px);background-size:100% 100%}
+  .waiting #lobby-status {top:14%;color:#fff7e2}
+  .match-tag {border-radius:2em;background:#d3f0b2;color:#234625}
+  .match-tag.pending {background:#ffdfae;color:#75452d}
+  .waiting-paw {filter:grayscale(1);opacity:.38;font-size:clamp(8px,4cqw,68px)}
+  @media(prefers-reduced-motion:reduce) {.hero,.avatar {animation:none!important;transition:none!important}}
+
+  #copy-code {position:absolute;display:flex;align-items:center;justify-content:center;gap:.55em;
+    padding:0 .55em;background:#fff2da;border:1px solid #e9c07b;border-radius:.72em;
+    box-shadow:0 2px 6px #4e275c46;color:#44234e;white-space:nowrap;
+    font:750 clamp(6px,1.3cqw,20px)/1 'Arial Rounded MT Bold',system-ui,sans-serif}
+  #copy-code:focus-visible {outline:2px solid #7846ac;outline-offset:2px}
+  #copy-feedback:empty {display:none}
+  #copy-feedback:not(:empty) {position:absolute;inset:0;display:grid;place-items:center;
+    border-radius:inherit;background:inherit}
+  .copy-icon {width:1em;height:1em;position:relative}
+  .copy-icon::before,.copy-icon::after {content:"";position:absolute;width:.57em;height:.67em;
+    border:1px solid currentColor;border-radius:.1em;box-sizing:border-box}
+  .copy-icon::before {left:.13em;top:.08em}
+  .copy-icon::after {left:.32em;top:.25em;background:#fff2da}
+  .ice-score-identity {min-width:0;display:grid;align-content:center;gap:.08em}
+  .ice-spectating {width:max-content;max-width:100%;font-size:.73em;line-height:1;
+    color:#e4dcff;background:#645580;border-radius:.35em;padding:.1em .3em}
+</style>
+<main>
+<section id="lobby">
+  <form class="home-layout">
+    <div class="home-logo"><img src="/assets/home/logo.png?v=2.1" alt="Paw Panic!"></div>
+    <div class="utilities">
+      <button class="art-button utility-button" type="button" data-dialog="help">
+        <img src="/assets/home/top_button_bg.png?v=2.1" data-art="top_button_bg" alt="">
+        <span class="utility-icon book"><img src="/assets/home/icon_book.png?v=2.1" alt=""></span>
+        <span>How to Play</span>
+      </button>
+      <span id="home-music"></span>
+    </div>
+    <div class="showcase">
+      <img class="pedestal" src="/assets/home/podium.png?v=2" alt="">
+        <img class="hero" src="/assets/home/kiko.png?v=2" alt="Kiko">
+    </div>
+    <img class="choose-guide" src="/assets/home/clean/choose_character.png" alt="Choose your character">
+    <label class="nickname" for="name">Nickname
+      <input id="name" maxlength="16" placeholder="Your nickname" autocomplete="nickname">
+    </label>
+    <div class="home-modes">
+      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="/assets/home/quick_match.png?v=2" alt="" data-art="quick_match"></button>
+      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="/assets/home/friends.png?v=2" alt="" data-art="friends"></button>
+      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="/assets/home/solo.png?v=2" alt="" data-art="solo"></button>
+    </div>
+    <div class="picker" aria-label="Choose your character"></div>
+
+  </form>
+</section>
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog" class="dialog-close"><button aria-label="Close">×</button></form>
+  <h2 id="help-title">How to Play</h2>
+  <div class="help-controls"><img src="/assets/hud/controls.png" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
+  <div class="help-maps">
+    <article><img src="/assets/maps/ice/tiles/ice_normal.png" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
+    <article><img src="/assets/maps/color_dance/tiles/tile_pink.png" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
+    <article><img src="/assets/maps/bomb_pass/props/bomb.png" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
+  </div>
+  <details><summary>Music Credits</summary>
+    <p>Music excerpts by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>.
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+    <ul class="music-credits">
+      <li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400037">Carefree</a></li>
+      <li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100516">Frost Waltz</a></li>
+      <li><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200091">Disco con Tutti</a></li>
+      <li><a href="https://web.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100085">Scheming Weasel (faster version)</a></li>
+    </ul>
+  </details>
+</dialog>
+<dialog id="friends" aria-labelledby="friends-title">
+  <form method="dialog" class="dialog-close"><button aria-label="Close">×</button></form>
+  <h2 id="friends-title">Play with Friends</h2>
+  <button type="button" id="create-room" class="dialog-action">Create Room</button>
+  <div class="dialog-divider">OR</div>
+  <h3>Join a Room</h3>
+  <form id="join-room">
+    <input id="room-code" aria-label="Room Code" placeholder="Room Code" required maxlength="6" pattern="[A-Fa-f0-9]{6}" autocomplete="off">
+    <button class="dialog-action">Join</button>
+  </form>
+</dialog>
+<section id="game" hidden>
+  <div class="viewport">
+    <canvas width="640" height="400" aria-label="Match arena"></canvas>
+    <div class="hud">
+      <img class="ice-hud-logo" src="/assets/home/logo.png?v=2.1" alt="Paw Panic!">
+      <div class="hud-info"><p id="challenge"></p><p id="status"></p></div>
+      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" src="/assets/ui/playtest_v3/back_to_lobby.png" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
+    </div>
+    <aside id="ice-stats" class="ice-art" aria-label="Tournament scores" hidden>
+      <img class="ice-panel-art" data-hud-art="leaderboard_panel" src="/assets/hud/leaderboard_panel.png" alt="">
+      <div id="ice-score-rows"></div>
+    </aside>
+    <div id="ice-heading" class="ice-art" hidden><img class="ice-panel-art" data-hud-art="ice_title" src="/assets/hud/ice_title.png" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
+    <div id="ice-timer" class="ice-art" hidden>
+      <img class="ice-panel-art" data-hud-art="timer_frame" src="/assets/hud/timer_frame.png" alt="">
+      <span id="ice-clock"></span>
+    </div>
+    <div id="ice-round" class="ice-art" hidden>
+      <img class="ice-panel-art" data-hud-art="round_frame" src="/assets/hud/round_frame.png" alt="">
+      <span id="ice-round-text" class="ice-hud-text"></span>
+    </div>
+    <aside id="ice-controls" class="ice-art" aria-label="WASD to move. Space to dash and push." hidden>
+      <img class="ice-panel-art" data-hud-art="controls" src="/assets/hud/controls.png" alt="">
+    </aside>
+    <div id="color-heading" class="ice-art" hidden><img class="ice-panel-art" src="/assets/maps/color_dance/hud/color_title.png" alt="Color Dance"></div>
+    <div id="color-target" class="ice-art" hidden>
+      <img class="ice-panel-art" src="/assets/maps/color_dance/hud/target_frame.png" alt="">
+      <span id="color-target-swatch" aria-hidden="true"></span><span id="color-target-text"></span>
+    </div>
+    <div id="bomb-heading" class="ice-art" hidden><img class="ice-panel-art" src="/assets/maps/bomb_pass/hud/title.png" alt="Bomb Pass"></div>
+    <div id="bomb-status" class="ice-art" hidden><img class="ice-panel-art bomb-status-v3" alt="" src="/assets/ui/playtest_v3/bomb_status_frame.png" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
+    <div id="color-intro" class="ice-art" hidden>Stand on the target color!<strong id="color-intro-count"></strong></div>
+    <section id="round-results" hidden></section>
+  </div>
+</section>
+<section id="final-screen" class="followup-screen" hidden>
+  <div id="outcome-stage" class="followup-stage"><button id="play-again">Play Again</button><button id="return">Back to Lobby</button></div>
+</section>
+<section id="transition-screen" class="followup-screen" hidden><div class="followup-stage"></div></section>
+<section class="waiting followup-screen" hidden>
+  <div id="waiting-stage" class="followup-stage">
+    <img class="waiting-logo" src="/assets/home/logo.png?v=2.1" alt="Paw Panic!">
+    <h2 id="waiting-title">Quick Match</h2>
+    <p id="lobby-status" role="status"></p>
+    <div class="waiting-players"></div>
+    <button type="button" id="copy-code" aria-label="Copy room code" hidden>
+      <span>Room Code: <strong id="room-code-value"></strong></span>
+      <span class="copy-icon" aria-hidden="true"></span>
+      <span id="copy-feedback" role="status"></span>
+    </button>
+    <button type="button" id="ready-room" hidden>Ready</button>
+    <button type="button" id="start-room" hidden>Start Match</button>
+    <button type="button" id="cancel">Back to Lobby</button>
+  </div>
+</section>
+</main>
+<button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.png" alt=""></button>
+<script src="/game-audio.js"></script>
+<script>
+const form = document.querySelector('.home-layout')
+const nameField = document.querySelector('#name')
+const leave = document.querySelector('#leave')
+const roundResults = document.querySelector('#round-results')
+const lobby = document.querySelector('#lobby')
+const game = document.querySelector('#game')
+const finalScreen = document.querySelector('#final-screen')
+const lobbyStatus = document.querySelector('#lobby-status')
+const cancel = document.querySelector('#cancel')
+const status = document.querySelector('#status')
+const challenge = document.querySelector('#challenge')
+const headings = {
+  ice: 'Ice Panic · Avoid cracking ice',
+  disco: 'Disco Panic · One player per tile. Closest to the center stays.',
+  boom: 'Boom Tag · Tag another player to pass the bomb'
+}
+const palette = [
+  { name: 'Pink', shape: '◆', color: '#b62c77' },
+  { name: 'Cyan', shape: '●', color: '#2755a9' },
+  { name: 'Yellow', shape: '▲', color: '#946415' },
+  { name: 'Green', shape: '■', color: '#16775f' }
+]
+const poses = {
+  down: [197, 222, 764, 843, 628, 1058],
+  up: [300, 189, 656, 909, 625, 1090],
+  left: [319, 154, 671, 930, 627, 1069],
+  right: [251, 124, 716, 1006, 614, 1118]
+}
+const sprites = Object.fromEntries([...Object.keys(poses), 'ice', 'crack'].map(face => {
+  const sprite = new Image()
+  sprite.src = '/assets/' + face + '.png'
+  return [face, sprite]
+}))
+const backdrops = Object.fromEntries(['disco', 'boom'].map(map => {
+  const image = new Image()
+  image.src = '/assets/' + map + '-stage.jpg'
+  return [map, image]
+}))
+const iceArt = Object.fromEntries(Object.entries({
+  background: 'background', shards: 'effects/ice_shards',
+  snow: 'effects/snow_puff', splash: 'effects/water_splash',
+  ice: 'tiles/ice_normal', crack: 'tiles/ice_warning'
+}).map(([type, file]) => {
+  const image = new Image()
+  image.src = '/assets/maps/ice/' + file + '.png'
+  return [type, image]
+}))
+const iceStats = document.querySelector('#ice-stats')
+const iceTimer = document.querySelector('#ice-timer')
+const iceClock = document.querySelector('#ice-clock')
+const iceRound = document.querySelector('#ice-round')
+const iceRoundText = document.querySelector('#ice-round-text')
+const iceScoreRows = document.querySelector('#ice-score-rows')
+const iceHud = [iceStats, iceTimer, iceRound, document.querySelector('#ice-heading'), document.querySelector('#ice-controls')]
+const canvas = document.querySelector('canvas')
+const ctx = canvas.getContext('2d')
+function resizeCanvas(sceneHeight = 400) {
+  const displayPixels = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1))
+  const width = Math.max(640, sceneHeight === 360 ? Math.min(1600, displayPixels) : displayPixels)
+  const height = Math.round(width * sceneHeight / 640)
+  if (canvas.width === width && canvas.height === height) return
+  canvas.width = width
+  canvas.height = height
+  ctx.setTransform(width / 640, 0, 0, height / sceneHeight, 0, 0)
+  ctx.imageSmoothingQuality = 'high'
+}
+const movement = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
+const keys = new Set()
+let session
+let frameRequest = 0
+let dashPending = false
+
+const roster = { kiko: 'Kiko', capy: 'Capy', pingu: 'Pingu', momo: 'Momo', ducky: 'Ducky', shark: 'Shark' }
+const rosterIds = Object.keys(roster)
+const portraits = Object.fromEntries(rosterIds.map(avatar => {
+  const image = new Image()
+  image.src = '/assets/home/clean/' + avatar + '.png'
+  return [avatar, image]
+}))
+const picker = document.querySelector('.picker')
+const hero = document.querySelector('.hero')
+const waiting = document.querySelector('.waiting')
+const waitingPlayers = document.querySelector('.waiting-players')
+const copyCode = document.querySelector('#copy-code')
+const startRoom = document.querySelector('#start-room')
+const friends = document.querySelector('#friends')
+let selected = 'kiko'
+let arrival
+// Horizontal stage anchor and vertical sole contact as a fraction of the portrait.
+const footContact = {
+  kiko: [52, .858], capy: [48, .838], pingu: [50, .859],
+  momo: [50.6, .857], ducky: [50, .865], shark: [50.7, .851]
+}
+const homePortraits = Object.fromEntries(rosterIds.map(avatar => {
+  const image = new Image()
+  image.src = '/assets/home/' + avatar + '.png?v=2'
+  return [avatar, image]
+}))
+
+picker.innerHTML = [`<button type="button" class="art-button" data-step="-1"><img src="/assets/home/arrow_left.png?v=2" data-art="arrow_left" alt="Previous character"></button>`,
+  ...rosterIds.map(avatar => `<button type="button" class="art-button avatar" data-avatar="${avatar}" aria-label="${roster[avatar]}" aria-pressed="false">
+    <img src="/assets/home/avatar_${avatar}.png?v=2" data-art="avatar_${avatar}" alt=""><img class="selection" src="/assets/home/selected_frame.png?v=2" data-art="selected_frame" alt="" hidden><span>${roster[avatar]}</span>
+  </button>`),
+  `<button type="button" class="art-button" data-step="1"><img src="/assets/home/arrow_right.png?v=2" data-art="arrow_right" alt="Next character"></button>`
+].join('')
+
+function placeAvatar(avatar) {
+  hero.src = homePortraits[avatar].src
+  hero.alt = roster[avatar]
+  const [x, y] = footContact[avatar]
+  hero.style.setProperty('--foot-x', '-' + x + '%')
+  hero.style.setProperty('--foot-overhang', ((1 - y) * 85) + '%')
+  hero.style.setProperty('--foot-y', (y * 100) + '%')
+}
+
+async function selectAvatar(avatar) {
+  const changed = selected !== avatar
+  selected = avatar
+  for (const button of picker.querySelectorAll('[data-avatar]')) {
+    const active = button.dataset.avatar === avatar
+    button.setAttribute('aria-pressed', active)
+    button.querySelector('.selection').hidden = !active
+  }
+  if (changed) {
+    try {
+      await homePortraits[avatar].decode()
+    } catch {
+      return
+    }
+    if (selected !== avatar) return
+  }
+  placeAvatar(avatar)
+  if (!changed) return
+  arrival?.cancel()
+  if (document.body.classList.contains('reduce-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  arrival = hero.animate([
+    { opacity: .65, transform: 'scale(1.045,.92)', easing: 'cubic-bezier(.19,.64,.34,1)' },
+    { opacity: 1, transform: 'translateY(-4.3%) scale(.985,1.025)', offset: .36,
+      easing: 'cubic-bezier(.55,0,.84,.62)' },
+    { transform: 'scale(1.032,.958)', offset: .73, easing: 'ease-out' },
+    { transform: 'none' }
+  ], { duration: 520, id: 'avatar-arrival' })
+}
+picker.onclick = event => {
+  const button = event.target.closest('button')
+  if (!button || button.disabled) return
+  const index = (rosterIds.indexOf(selected) + Number(button.dataset.step || 0) + rosterIds.length) % rosterIds.length
+  selectAvatar(button.dataset.avatar || rosterIds[index])
+}
+selectAvatar(selected)
+
+for (const button of form.querySelectorAll('[data-dialog]')) {
+  button.onclick = () => document.querySelector('#' + button.dataset.dialog).showModal()
+}
+const globalMusic = document.querySelector('#global-music')
+const homeMusic = document.querySelector('#home-music')
+homeMusic.append(globalMusic)
+function syncMusicToggle() {
+  const label = pawAudio.enabled ? 'Mute music' : 'Unmute music'
+  globalMusic.title = label
+  globalMusic.setAttribute('aria-label', label)
+  globalMusic.setAttribute('aria-pressed', String(!pawAudio.enabled))
+  globalMusic.firstElementChild.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.png'
+}
+globalMusic.onclick = () => {
+  // If autoplay is blocked, the first click starts the already-enabled music.
+  if (pawAudio.unlocked || !pawAudio.enabled) pawAudio.setEnabled(!pawAudio.enabled)
+  pawAudio.unlock()
+  syncMusicToggle()
+}
+syncMusicToggle()
+function unlockFromInteraction(event) {
+  if (pawAudio.unlocked || (event.type === 'keydown' && ['Tab','Escape'].includes(event.key))) return
+  // The speaker handles its own click so it can distinguish startup from mute.
+  if (event.target.closest('#global-music, #transition-screen button')) return
+  pawAudio.unlock()
+}
+document.addEventListener('click',unlockFromInteraction)
+document.addEventListener('keydown',unlockFromInteraction)
+if (pawAudio.enabled) pawAudio.unlock()
+function lockLobby(locked) {
+  for (const control of form.querySelectorAll('.home-modes button, .picker button, input')) control.disabled = locked
+}
+
+function showWaitingPlayers(players) {
+  paintWaitingCards(players)
+}
+
+function closeSession(message = '') {
+  pawAudio.change('home')
+  clearInterval(session?.queueClock)
+  session?.stream.close()
+  cancelAnimationFrame(frameRequest)
+  frameRequest = 0
+  session = null
+  transition.hidden = true
+  delete outcomeStage.dataset.score
+  delete transitionStage.dataset.map
+  clearInput()
+  waiting.hidden = !message
+  if (message) paintWaitingLayout('queue')
+  readyButton.hidden = true
+  cancel.textContent = 'Close'
+  copyCode.hidden = true
+  copyCode.querySelector('#copy-feedback').textContent = ''
+  startRoom.hidden = true
+  waitingPlayers.replaceChildren()
+  delete waitingPlayers.dataset.roster
+  lobby.hidden = false
+  game.hidden = true
+  homeMusic.append(globalMusic)
+  globalMusic.hidden = false
+  clearLockedTransition()
+  finalScreen.hidden = true
+  roundResults.hidden = true
+  challenge.textContent = ''
+  iceScene = null
+  delete iceStats.dataset.signature
+  lockLobby(false)
+  lobbyStatus.textContent = message
+  ctx.clearRect(0, 0, 640, 400)
+}
+
+leave.onclick = cancel.onclick = document.querySelector('#return').onclick = () => closeSession()
+form.onsubmit = event => {
+  event.preventDefault()
+  connect(event.submitter?.value || 'queue')
+}
+document.querySelector('#create-room').onclick = () => {
+  friends.close()
+  connect('friends', { action: 'create' })
+}
+document.querySelector('#join-room').onsubmit = event => {
+  event.preventDefault()
+  const code = document.querySelector('#room-code').value.trim().toUpperCase()
+  friends.close()
+  connect('friends', { action: 'join', code })
+}
+
+function connect(mode, options = {}) {
+  pawAudio.unlock()
+  const name = nameField.value.trim()
+  closeSession()
+  waiting.hidden = false
+  paintWaitingLayout(mode)
+  cancel.textContent = 'Cancel'
+  lobbyStatus.textContent = mode === 'queue' ? 'Finding players…' : 'Connecting…'
+  showWaitingPlayers([{ name: name || 'You', avatar: selected }])
+  lockLobby(true)
+  document.activeElement?.blur()
+  const params = new URLSearchParams({ ...options, name, avatar: selected })
+  const stream = new EventSource('/' + mode + '?' + params)
+  const current = session = { stream, mode }
+  stream.addEventListener('private-lobby', event => {
+    if (session !== current) return
+    const room = JSON.parse(event.data)
+    current.privateRoom = room
+    paintWaitingLayout('friends',room)
+    lobbyStatus.textContent = room.players.length + '/4 players' + (room.canStart ? ' · AI fills open seats' : ' · Waiting for guests to ready up')
+    showWaitingPlayers(room.players)
+    copyCode.disabled = !navigator.clipboard
+  })
+  stream.addEventListener('queue-roster', event => {
+    if (session !== current) return
+    const {players, remainingMs} = JSON.parse(event.data)
+    current.queueDeadline=performance.now()+remainingMs
+    clearInterval(current.queueClock)
+    const update=()=>{lobbyStatus.textContent=players.length+'/4 players · '+Math.max(0,Math.ceil((current.queueDeadline-performance.now())/1000))+'s'}
+    update()
+    current.queueClock=setInterval(update,150)
+    showWaitingPlayers(players)
+  })
+  stream.addEventListener('joined', event => {
+    if (session !== current) return
+    clearInterval(current.queueClock)
+    Object.assign(current, JSON.parse(event.data))
+    current.privateRoom = null
+    lobbyStatus.textContent = 'Match found!'
+  })
+  stream.addEventListener('refused', event => {
+    if (session === current) closeSession(JSON.parse(event.data))
+  })
+  stream.onerror = () => {
+    if (session === current) closeSession('Connection lost. Join a new match to continue.')
+  }
+  stream.onmessage = event => {
+    if (session !== current) return
+    const snapshot = JSON.parse(event.data)
+    const previous = current.snapshot
+    const sameRound = previous?.map === snapshot.map && snapshot.tick > previous.tick &&
+      snapshot.tick - previous.tick <= 2 && previous.tick >= 0 && snapshot.winner === null
+    current.previous = sameRound ? previous : null
+    current.snapshot = snapshot
+    current.receivedAt = performance.now()
+    if (!frameRequest) frameRequest = requestAnimationFrame(renderMatchFrame)
+  }
+}
+
+let copyFeedbackTimer
+copyCode.onclick = async () => {
+  const room = session?.privateRoom
+  if (!room) return
+  const feedback = copyCode.querySelector('#copy-feedback')
+  let message = 'Copied!'
+  try {
+    await navigator.clipboard.writeText(room.code)
+  } catch {
+    message = 'Copy unavailable'
+  }
+  if (copyCode.hidden || session?.privateRoom?.code !== room.code) return
+  clearTimeout(copyFeedbackTimer)
+  feedback.textContent = message
+  copyFeedbackTimer = setTimeout(()=>{feedback.textContent=''},1200)
+}
+startRoom.onclick = async () => {
+  const room = session?.privateRoom
+  if (!room?.host) return
+  startRoom.disabled = true
+  try {
+    const response = await fetch('/friends/start?code=' + room.code, {
+      method: 'POST', headers: { Authorization: room.token }
+    })
+    if (!response.ok) throw new Error('Unable to start')
+  } catch {
+    if (session?.privateRoom === room) {
+      startRoom.disabled = false
+      lobbyStatus.textContent = 'Could not start room ' + room.code + '. Try again.'
+    }
+  }
+}
+
+function renderMatchFrame(now) {
+  frameRequest = 0
+  const current = session
+  const snapshot = current?.snapshot
+  if (!snapshot) return
+  const animateIce = snapshot.map === 'ice' && snapshot.tick >= 0
+  const previous = animateIce ? current.previous : null
+  const fraction = previous ? Math.min(1, Math.max(0, (now - current.receivedAt) / 33.33)) : 1
+  const displayPlayers = fraction < 1 ? snapshot.players.map(player => {
+    const past = previous.players.find(candidate => candidate.slot === player.slot)
+    if (!past?.alive || !player.alive) return player
+    return {
+      ...player,
+      x: past.x + (player.x - past.x) * fraction,
+      y: past.y + (player.y - past.y) * fraction
+    }
+  }) : snapshot.players
+  draw(snapshot, current.slot, displayPlayers)
+  if (animateIce && (fraction < 1 || iceScene?.effects.length)) {
+    frameRequest = requestAnimationFrame(renderMatchFrame)
+  }
+}
+
+function paintTile(map, tile, index, floor, columns, tileSize, disco, tick) {
+  if (tile === 'gone') return
+  const row = Math.floor(index / columns)
+  const col = index % columns
+  const x = floor.left + col * tileSize
+  const y = floor.top + row * tileSize
+  const colorIndex = (col + row) % 4
+  const color = palette[colorIndex]
+  const safe = disco.targets.includes(index)
+  ctx.fillStyle = map === 'disco' ? color.color : map === 'boom' ?
+    (index % 2 === row % 2 ? '#d19766' : '#b87753') :
+    tile === 'crack' ? '#71b9dd' : index % 2 ? '#9fd5ea' : '#bfe9f5'
+  if (map === 'ice') {
+    ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2)
+  } else {
+    const base = ctx.fillStyle
+    ctx.fillStyle = map === 'disco' ? '#241436' : '#714331'
+    ctx.beginPath()
+    ctx.roundRect(x + 1, y + 4, tileSize - 2, tileSize - 4, 7)
+    ctx.fill()
+    const light = ctx.createLinearGradient(x, y, x + tileSize, y + tileSize)
+    light.addColorStop(0, map === 'disco' ? '#ecd1ff' : '#ffe2b8')
+    light.addColorStop(0.24, base)
+    light.addColorStop(1, base)
+    ctx.fillStyle = light
+    ctx.beginPath()
+    ctx.roundRect(x + 2, y + 1, tileSize - 4, tileSize - 7, 7)
+    ctx.fill()
+  }
+  if (map === 'ice') {
+    const texture = sprites[tile === 'crack' ? 'crack' : 'ice']
+    if (texture.complete && texture.naturalWidth) {
+      ctx.drawImage(texture, 360, 425, 520, 315, x + 1, y + 1, tileSize - 2, tileSize - 2)
+    }
+  }
+  if (map === 'disco') {
+    if (tick >= 0 && !safe) {
+      ctx.fillStyle = 'rgba(13,12,28,.39)'
+      ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2)
+    }
+    ctx.fillStyle = safe || tick < 0 ? '#fff' : '#b4a9c2'
+    ctx.font = 'bold 22px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillText(color.shape, x + tileSize / 2, y + (safe && tick >= 0 ? 19 : tileSize / 2 + 7))
+    if (safe && tick >= 0) {
+      ctx.lineWidth = 2
+      ctx.strokeStyle = '#fff'
+      ctx.strokeRect(x + 3, y + 3, tileSize - 6, tileSize - 6)
+      ctx.beginPath()
+      ctx.arc(x + tileSize / 2, y + tileSize / 2, 6, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+  }
+  if (map === 'ice' && tile === 'crack') {
+    ctx.strokeStyle = 'rgba(214,245,255,.85)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4)
+  }
+}
+
+function paintPlayer(player, slot, bomb, hit) {
+  const color = ['#426bef', '#eb547c', '#168e61', '#ad5edf'][player.slot - 1]
+  ctx.globalAlpha = player.alive ? 1 : 0.28
+  ctx.beginPath()
+  ctx.ellipse(player.x, player.y, 18, 7, 0, 0, Math.PI * 2)
+  ctx.fillStyle = color
+  ctx.fill()
+  ctx.lineWidth = player.slot === slot ? 3 : 1
+  ctx.strokeStyle = '#fff'
+  if (player.dashReadyFlash) {
+    ctx.lineWidth += 2
+    ctx.strokeStyle = '#fff5af'
+  }
+  ctx.stroke()
+  const useKikoPose = (player.avatar || 'kiko') === 'kiko'
+  const sprite = useKikoPose ? sprites[player.face] : portraits[player.avatar]
+  if (sprite?.complete && sprite.naturalWidth) {
+    const [sx, sy, sw, sh, ax, ay] = useKikoPose ? poses[player.face] :
+      [0, 0, sprite.naturalWidth, sprite.naturalHeight, sprite.naturalWidth / 2, sprite.naturalHeight]
+    const scale = (player.dashing ? 60 : 55) / sh
+    if (hit) ctx.filter = 'brightness(1.28)'
+    ctx.save()
+    ctx.translate(player.x, player.y)
+    if (!useKikoPose && player.face === 'left') ctx.scale(-1, 1)
+    ctx.drawImage(sprite, sx, sy, sw, sh, -(ax - sx) * scale, -(ay - sy) * scale, sw * scale, sh * scale)
+    ctx.restore()
+    ctx.filter = 'none'
+  }
+  if (!useKikoPose && player.alive) {
+    const [dx, dy] = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[player.face]
+    const x = player.x + dx * 19
+    const y = player.y + dy * 9
+    ctx.beginPath()
+    ctx.moveTo(x + dx * 6, y + dy * 6)
+    ctx.lineTo(x - dy * 4, y + dx * 4)
+    ctx.lineTo(x + dy * 4, y - dx * 4)
+    ctx.closePath()
+    ctx.fillStyle = '#fff5af'
+    ctx.fill()
+  }
+  ctx.font = 'bold 12px system-ui'
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#fff'
+  const label = player.slot === slot ? 'You' : String(player.name || player.slot)
+  ctx.fillText(label, player.x, player.y + 19)
+  if (bomb.holder === player.slot && player.alive) {
+    ctx.fillStyle = '#281927'
+    ctx.strokeStyle = '#ffa451'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.arc(player.x, player.y - 52, 8, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+
+// Apply the same fixed affine camera to logical tile corners and actor foot positions.
+const iceSceneScale = .97
+const iceVerticalScale = .60
+function projectIce(x, y) {
+  return { x: 320 + (x - 320) * iceSceneScale, y: 188 + (y - 200) * iceSceneScale * iceVerticalScale }
+}
+
+const iceTileArt = new Map()
+const iceFaceSource = [[665,190], [1090,404], [1090,620], [665,797], [237,620], [237,404]]
+
+function traceTilePolygon(context, points) {
+  context.beginPath()
+  context.moveTo(...points[0])
+  for (const point of points.slice(1)) context.lineTo(...point)
+  context.closePath()
+}
+
+// Affine-map a source facet into its exact destination triangle.
+function paintFacet(context, image, source, destination) {
+  const [[x0,y0],[x1,y1],[x2,y2]] = source
+  const [[u0,v0],[u1,v1],[u2,v2]] = destination
+  const ax = x1 - x0, ay = y1 - y0
+  const bx = x2 - x0, by = y2 - y0
+  const determinant = ax * by - ay * bx
+  const a = ((u1-u0)*by - (u2-u0)*ay) / determinant
+  const c = (ax*(u2-u0) - bx*(u1-u0)) / determinant
+  const b = ((v1-v0)*by - (v2-v0)*ay) / determinant
+  const d = (ax*(v2-v0) - bx*(v1-v0)) / determinant
+  context.save()
+  traceTilePolygon(context, destination)
+  context.clip()
+  context.transform(a,b,c,d,u0-a*x0-c*y0,v0-b*x0-d*y0)
+  context.drawImage(image, 0, 0)
+  context.restore()
+}
+
+function bakeIceTile(radius, state) {
+  const image = iceArt[state]
+  if (!image.complete || !image.naturalWidth) return null
+  const halfWidth = Math.sqrt(3) * radius / 2
+  const halfHeight = radius * iceVerticalScale
+  const thickness = 13
+  const surface = document.createElement('canvas')
+  const width = Math.ceil(halfWidth * 2 + 4), height = Math.ceil(halfHeight * 2 + thickness + 4)
+  surface.width = width * 4
+  surface.height = height * 4
+  const texture = surface.getContext('2d')
+  texture.scale(4, 4)
+  texture.imageSmoothingQuality = 'high'
+  const center = [halfWidth + 2, halfHeight + 2]
+  const face = [[0,-halfHeight], [halfWidth,-halfHeight/2], [halfWidth,halfHeight/2],
+    [0,halfHeight], [-halfWidth,halfHeight/2], [-halfWidth,-halfHeight/2]]
+    .map(([x, y]) => [x + center[0], y + center[1]])
+  const frontBottom = { 2: [1080,760], 3: [665,977], 4: [247,760] }
+  const lower = ([x,y]) => [x, y + thickness]
+  for (const [a,b] of [[2,3],[3,4]]) {
+    const quad = [face[a], face[b], lower(face[b]), lower(face[a])]
+    // Paint the crystal sides under the top surface.
+    traceTilePolygon(texture, quad)
+    texture.fillStyle = state === 'crack' ? '#b22d80' : '#1879c9'
+    texture.fill()
+    paintFacet(texture, image, [iceFaceSource[a], iceFaceSource[b], frontBottom[b]], quad.slice(0,3))
+    paintFacet(texture, image, [iceFaceSource[a], frontBottom[b], frontBottom[a]], [quad[0],quad[2],quad[3]])
+  }
+  traceTilePolygon(texture, face)
+  texture.fillStyle = state === 'crack' ? '#ef73ad' : '#a9dbff'
+  texture.fill()
+  for (let i = 0; i < 6; i++) {
+    const next = (i + 1) % 6
+    paintFacet(texture, image, [[665,495], iceFaceSource[i], iceFaceSource[next]],
+      [center, face[i], face[next]])
+  }
+  return { surface, width, height, center }
+}
+
+function paintIceTile(context, x, y, radius, state) {
+  const key = radius + ':' + state
+  if (!iceTileArt.has(key)) {
+    const baked = bakeIceTile(radius, state)
+    if (baked) iceTileArt.set(key, baked)
+  }
+  const tile = iceTileArt.get(key)
+  if (!tile) return
+  const anchor = projectIce(x,y)
+  context.drawImage(tile.surface, anchor.x - tile.center[0], anchor.y - tile.center[1], tile.width, tile.height)
+}
+
+const iceFloorLayer = document.createElement('canvas')
+const iceFloorContext = iceFloorLayer.getContext('2d')
+let iceFloorKey
+
+function paintIceFloor(tiles, grid) {
+  const loaded = ['background', 'ice', 'crack'].map(name => Number(iceArt[name].complete && iceArt[name].naturalWidth > 0))
+  const key = [canvas.width, canvas.height, grid.radius, ...loaded, ...tiles].join('|')
+  if (key !== iceFloorKey) {
+    iceFloorKey = key
+    if (iceFloorLayer.width !== canvas.width || iceFloorLayer.height !== canvas.height) {
+      iceFloorLayer.width = canvas.width
+      iceFloorLayer.height = canvas.height
+    }
+    iceFloorContext.setTransform(canvas.width / 640, 0, 0, canvas.height / 360, 0, 0)
+    iceFloorContext.imageSmoothingQuality = 'high'
+    iceFloorContext.fillStyle = '#103366'
+    iceFloorContext.fillRect(0, 0, 640, 360)
+    if (loaded[0]) iceFloorContext.drawImage(iceArt.background, 0, 0, 640, 360)
+    tiles.forEach((tile, index) => {
+      if (tile === 'gone') return
+      const { x, y } = grid.centers[index]
+      paintIceTile(iceFloorContext, x, y, grid.radius * iceSceneScale, tile)
+    })
+  }
+  ctx.drawImage(iceFloorLayer, 0, 0, 640, 360)
+}
+
+const icePlayerColors = ['#607ef3', '#ec7296', '#43c692', '#b482ff']
+const iceFacing = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }
+const icePoseBounds = {
+  capy: [280,116,687,935], pingu: [202,119,796,1061], momo: [256,106,766,1013],
+  ducky: [179,94,905,1036], shark: [243,116,858,941]
+}
+let iceContactShadow
+function iceShadow() {
+  if (iceContactShadow) return iceContactShadow
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 64
+  const layer = canvas.getContext('2d')
+  const shadow = layer.createRadialGradient(64,32,4,64,32,60)
+  shadow.addColorStop(0, '#101b51a8')
+  shadow.addColorStop(.55, '#253e7670')
+  shadow.addColorStop(1, '#253e7600')
+  layer.fillStyle = shadow
+  layer.fillRect(0,0,128,64)
+  iceContactShadow = canvas
+  return canvas
+}
+
+function paintIceActor(player, slot, motion, tick, now, mutedMarkers = false) {
+  const own = player.slot === slot
+  const { x, y } = player
+  const color = icePlayerColors[player.slot - 1]
+  ctx.drawImage(iceShadow(), x - 22, y - 7, 44, 14)
+  ctx.beginPath()
+  ctx.ellipse(x, y, own ? 16 : 13, own ? 5.1 : 4.2, 0, 0, Math.PI * 2)
+  ctx.strokeStyle = player.dashReadyFlash ? '#ffe3a2b8' : color + (own ? 'b0' : '6a')
+  ctx.lineWidth = own ? 1.55 : 1
+  if (mutedMarkers) ctx.globalAlpha = .38
+  ctx.stroke()
+  ctx.globalAlpha = 1
+
+  const avatar = player.avatar || 'kiko'
+  const kiko = avatar === 'kiko'
+  const sprite = kiko ? sprites[player.face] : homePortraits[avatar]
+  if (!sprite?.complete || !sprite.naturalWidth) return
+  const [sx, sy, sw, sh] = kiko ? poses[player.face] : icePoseBounds[avatar]
+  const [ax, ay] = kiko ? poses[player.face].slice(4) :
+    [sprite.naturalWidth * footContact[avatar][0] / 100, sprite.naturalHeight * footContact[avatar][1]]
+
+  const height = 57
+  const scale = height / sh
+  const walk = Math.min(1, (motion?.speed || 0) / 3.6)
+  const cycle = now / 77 + player.slot
+  const breath = Math.sin(now / 405 + player.slot * 1.8) * .017
+  const [dx, dy] = iceFacing[player.face]
+  const age = player.iceImpact ? tick - player.iceImpact.tick : Infinity
+  const pushing = player.iceImpact?.pushing && age >= 0 && age < 8
+  const thrust = pushing ? [0.07, .20, .23, .18, .12, .07, .035, .012][age] : 0
+  const recoil = !pushing && age >= 0 && age < 8 ? (1 - age / 8) * (player.iceImpact.strong ? .29 : .10) : 0
+  const lean = (player.dashing ? dx * .10 : dx * walk * .035) +
+    Math.sin(cycle) * walk * .038 + (player.iceImpact?.x || 0) * (thrust - recoil)
+  const burst = player.dashing && !motion?.wasDashing ? .06 : 0
+  const stretch = 1 - burst + breath + Math.sin(cycle * 2) * walk * .023 + (player.dashing ? dy * .03 : 0) - recoil * .18 - thrust * (.32 + (player.iceImpact?.y || 0) * .18)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.transform(1, 0, -lean, stretch, 0, 0)
+  ctx.scale(kiko || player.face !== 'left' ? 1 : -1, 1)
+  const left = -(ax - sx) * scale
+  const top = -(ay - sy) * scale
+  if (player.iceImpact?.strong && age >= 0 && age < 8) {
+    // Compress the belly on contact, then let it wobble back around the planted feet.
+    const wobble = Math.cos(age * 1.15) * (1 - age / 8) * .15
+    const bands = 20
+    for (let band = 0; band < bands; band++) {
+      const t = (band + .5) / bands
+      const belly = Math.max(0, 1 - Math.abs(t - .73) / .23) ** 2
+      const bulge = sw * scale * wobble * belly
+      const offset = (player.iceImpact.x || 0) * wobble * belly * 15
+      ctx.drawImage(sprite, sx, sy + band * sh / bands, sw, sh / bands,
+        left + offset - bulge / 2, top + band * height / bands, sw * scale + bulge, height / bands + .16)
+    }
+  } else {
+    ctx.drawImage(sprite, sx, sy, sw, sh, left, top, sw * scale, height)
+  }
+  ctx.restore()
+
+  if (!kiko && !mutedMarkers) {
+    const px = x + dx * 14, py = y + dy * 5
+    ctx.beginPath()
+    ctx.moveTo(px + dx * 4, py + dy * 4)
+    ctx.lineTo(px - dy * 2.5, py + dx * 2.5)
+    ctx.lineTo(px + dy * 2.5, py - dx * 2.5)
+    ctx.closePath()
+    ctx.fillStyle = own ? '#ffe5a8' : color + 'b5'
+    ctx.fill()
+  }
+}
+
+function paintIceNames(actors, slot, leader) {
+  const labels = []
+  const ownFirst = [...actors].sort((a,b) => Number(b.slot === slot) - Number(a.slot === slot))
+  const overlaps = (a,b) => a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y
+  for (const actor of ownFirst) {
+    const own = actor.slot === slot
+    const feedback = actor.danceFeedback && actor.danceFeedback.until > session?.snapshot?.tick ?
+      (actor.danceFeedback.safe ? 'Safe!' : 'Miss! ' + actor.lives + ' life left') : ''
+    const lives = actor.showDanceLives ? ' '+ '●'.repeat(actor.lives || 0) : ''
+    const text = feedback || (own ? 'You' : String(actor.name || actor.slot)) + lives
+    ctx.font = (own ? '800 9px' : '700 8px') + ' system-ui'
+    const crowned = leader === actor.slot
+    const w = Math.min(77, ctx.measureText(text).width + (own ? 11 : 8) + (crowned ? 11 : 0))
+    const h = own ? 13 : 11
+    const positions = [[0,-64], [27,-43], [-27,-43], [0,-77]]
+    const boxes = positions.map(([dx,dy]) => ({
+      x: Math.max(4, Math.min(636-w,actor.x+dx-w/2)),
+      y: Math.max(35,actor.y+dy), w, h
+    }))
+    const fits = box => !labels.some(label => overlaps(box,label)) && !actors.some(other =>
+      other !== actor && overlaps(box,{ x:other.x-16, y:other.y-60, w:32, h:48 }))
+    const chosen = boxes.find(fits) || (own ? boxes[3] : null)
+    if (!chosen) continue
+    labels.push(chosen)
+    const {x,y} = chosen
+    if (own && Math.abs(x+w/2-actor.x) > 8) {
+      ctx.beginPath()
+      ctx.moveTo(x+w/2, y+h/2)
+      ctx.lineTo(actor.x, actor.y-47)
+      ctx.strokeStyle = '#ffe7acb0'
+      ctx.lineWidth = .75
+      ctx.stroke()
+    }
+    ctx.beginPath()
+    ctx.roundRect(x,y,w,h,h/2)
+    ctx.fillStyle = own ? '#ffe0a0' : ['#37489ccf','#973b66cf','#216f59df','#68479cdf'][actor.slot - 1]
+    ctx.fill()
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = own ? '#493056' : '#f4eaff'
+    if (crowned) {
+      const left = x + 3, top = y + (h - 6) / 2
+      ctx.beginPath()
+      ctx.moveTo(left, top + 1)
+      ctx.lineTo(left + 2, top + 3)
+      ctx.lineTo(left + 4, top)
+      ctx.lineTo(left + 6, top + 3)
+      ctx.lineTo(left + 8, top + 1)
+      ctx.lineTo(left + 7, top + 6)
+      ctx.lineTo(left + 1, top + 6)
+      ctx.closePath()
+      ctx.fillStyle = own ? '#925719' : '#ffda78'
+      ctx.fill()
+      ctx.fillStyle = own ? '#493056' : '#f4eaff'
+    }
+    ctx.fillText(text,x+w/2+(crowned ? 4 : 0),y+h/2,w-(crowned ? 13 : 5))
+    ctx.textBaseline = 'alphabetic'
+  }
+}
+
+const iceEffectBounds = { snow: [284,169,1209,525], shards: [358,201,798,599], splash: [232,104,1071,791] }
+let iceScene = null
+function renderIceScene(state, slot, displayPlayers) {
+  const { tiles, iceGrid, players, tick, tournament } = state
+  const now = performance.now()
+  if (!iceScene || tick < iceScene.tick) iceScene = { tick, tiles, players, effects: [], lastSnow: new Map(), motion: new Map() }
+  const spawnEffect = (type, x, y) => iceScene.effects.push({ type, ...projectIce(x,y), at: now })
+  tiles.forEach((tile, index) => {
+    if (iceScene.tiles[index] !== 'gone' && tile === 'gone') {
+      const { x, y } = iceGrid.centers[index]
+      spawnEffect('shards', x, y)
+      pawAudio.cue('ice')
+    }
+  })
+  let newHeavyImpact = false
+  for (const player of players) {
+    const previous = iceScene.players.find(candidate => candidate.slot === player.slot)
+    if (previous?.alive && !player.alive) spawnEffect('splash', player.x, player.y)
+    const distance = previous ? Math.hypot(player.x - previous.x, player.y - previous.y) : 0
+    if (tick !== iceScene.tick) {
+      const past = iceScene.motion.get(player.slot)?.speed || 0
+      iceScene.motion.set(player.slot, { speed: past * .45 + distance * .55, wasDashing: previous?.dashing })
+    }
+    if (player.dashing && !previous?.dashing) {
+      spawnEffect('snow', player.x, player.y)
+    }
+    if (player.iceImpact?.strong && player.iceImpact.tick !== previous?.iceImpact?.tick) {
+      spawnEffect('impact', player.x, player.y)
+      newHeavyImpact = true
+    }
+    const interval = player.dashing ? 55 : 145
+    if (player.alive && distance > (player.dashing ? 1 : 2) &&
+        now - (iceScene.lastSnow.get(player.slot) ?? -Infinity) >= interval) {
+      spawnEffect('snow', previous.x, previous.y)
+      iceScene.lastSnow.set(player.slot, now)
+    }
+  }
+  if (newHeavyImpact) pawAudio.cue('impact')
+  Object.assign(iceScene, { tick, tiles, players })
+
+  paintIceFloor(tiles, iceGrid)
+  iceScene.effects = iceScene.effects.filter(effect => now - effect.at < 650)
+  for (const effect of iceScene.effects) {
+    const art = effect.type === 'impact' ? 'shards' : effect.type
+    const image = iceArt[art]
+    if (!image.complete || !image.naturalWidth) continue
+    const progress = (now - effect.at) / 650
+    const crop = iceEffectBounds[art]
+    if (effect.type === 'impact' && progress < .36) {
+      const pulse = progress / .36
+      ctx.beginPath()
+      ctx.ellipse(effect.x, effect.y - 4, 9 + pulse * 25, 4 + pulse * 10, 0, 0, Math.PI * 2)
+      ctx.strokeStyle = 'rgba(220,247,255,' + (.9 * (1 - pulse)) + ')'
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    const width = (effect.type === 'snow' ? 18 : effect.type === 'impact' ? 67 : 45) * (.55 + progress * .75)
+    const height = width * crop[3] / crop[2]
+    ctx.globalAlpha = (1 - progress) * (effect.type === 'snow' ? .75 : 1)
+    ctx.drawImage(image, ...crop, effect.x - width / 2, effect.y - height - progress * 8, width, height)
+  }
+  ctx.globalAlpha = 1
+  const actors = displayPlayers.filter(player => player.alive)
+    .map(player => ({ ...player, ...projectIce(player.x, player.y) }))
+    .sort((a,b) => a.y - b.y)
+  for (const actor of actors) paintIceActor(actor, slot, iceScene.motion.get(actor.slot), tick, now)
+  paintArenaScores(tournament, players, slot, actors)
+}
+
+function paintArenaScores(tournament, players, slot, actors) {
+  const scores = tournament?.totals || []
+  const ordered = [...players].sort((a,b) => (scores[b.slot-1] || 0) - (scores[a.slot-1] || 0))
+  const leader = (scores[ordered[0]?.slot-1] || 0) > (scores[ordered[1]?.slot-1] || 0) ? ordered[0].slot : null
+  paintIceNames(actors, slot, leader)
+  const signature = JSON.stringify(players.map(p => [p.slot, p.avatar, p.name, scores[p.slot - 1], p.slot === slot && !p.alive]))
+  if (iceStats.dataset.signature !== signature) {
+    iceStats.dataset.signature = signature
+    iceScoreRows.replaceChildren(...ordered.map((p, index) => {
+      const row = document.createElement('div')
+      row.className = 'ice-score-row'
+      if (p.slot === slot) row.dataset.local = ''
+      const points = scores[p.slot - 1] || 0
+      const rank = index + 1
+      row.dataset.rank = rank
+      if (p.slot === leader) row.dataset.leader = ''
+      const badge = document.createElement('span')
+      badge.className = 'ice-rank'
+      const badgeArt = new Image()
+      badgeArt.className = 'ice-panel-art'
+      badgeArt.dataset.hudArt = 'rank_badge'
+      badgeArt.src = '/assets/hud/rank_badge.png'
+      badgeArt.alt = ''
+      const rankText = document.createElement('strong')
+      rankText.textContent = rank
+      badge.append(badgeArt, rankText)
+      if (p.slot === leader) badge.setAttribute('aria-label', 'Rank 1, leader')
+      const avatar = new Image()
+      avatar.src = '/assets/home/avatar_' + (p.avatar || 'kiko') + '.png?v=2'
+      avatar.alt = ''
+      avatar.className = 'ice-score-avatar'
+      const name = document.createElement('span')
+      name.className = 'ice-score-name'
+      name.textContent = (p.slot === leader ? '♛ ' : '') + (p.name || 'Player ' + p.slot)
+      const score = document.createElement('b')
+      score.textContent = scores[p.slot - 1] || 0
+      if (p.slot === leader) {
+        const art = new Image()
+        art.className = 'ice-panel-art'
+        art.dataset.hudArt = 'leader_row'
+        art.src = '/assets/hud/leader_row.png'
+        art.alt = ''
+        row.append(art)
+      }
+      const identity = document.createElement('span')
+      identity.className = 'ice-score-identity'
+      identity.append(name)
+      if (p.slot === slot && !p.alive) {
+        const spectating = document.createElement('small')
+        spectating.className = 'ice-spectating'
+        spectating.textContent = 'Spectating'
+        identity.append(spectating)
+      }
+      row.append(badge, avatar, identity, score)
+      return row
+    }))
+  }
+  const time = tournament?.time ?? 0
+  const clock = String(Math.floor(time / 60)).padStart(2, '0') + ':' + String(time % 60).padStart(2, '0')
+  if (iceClock.textContent !== clock) iceClock.textContent = clock
+  const round = 'Round ' + (tournament?.round || 1) + '/' + (tournament?.totalRounds || 1)
+  if (iceRoundText.textContent !== round) iceRoundText.textContent = round
+}
+
+function makeColorProjection(corners) {
+  if (!Array.isArray(corners) || corners.length !== 4) throw Error('Expected TL, TR, BR, BL');
+  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=corners;
+  const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3;
+  const dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
+  let g=0,h=0;
+  if (Math.abs(dx3)+Math.abs(dy3)>1e-8) {
+    const det=dx1*dy2-dx2*dy1;
+    if (Math.abs(det)<1e-8) throw Error('Degenerate stage quadrilateral');
+    g=(dx3*dy2-dx2*dy3)/det;
+    h=(dx1*dy3-dx3*dy1)/det;
+  }
+  const a=x1-x0+g*x1,b=x3-x0+h*x3,c=x0;
+  const d=y1-y0+g*y1,e=y3-y0+h*y3,f=y0;
+  function project(u,v) {
+    const w=g*u+h*v+1;
+    return [(a*u+b*v+c)/w,(d*u+e*v+f)/w];
+  }
+  return project
+}
+
+const colorProjection = makeColorProjection([[440,291],[1232,291],[1463,720],[207,720]]
+  .map(([x,y]) => [x * 640 / 1672, y * 360 / 941]))
+const colorTileNames = ['tile_pink','tile_cyan','tile_yellow','tile_green']
+const colorBounds = {"tile_pink": [201, 219, 1049, 1043], "tile_cyan": [204, 219, 1047, 1040], "tile_yellow": [199, 219, 1050, 1040], "tile_green": [201, 216, 1053, 1042], "safe_rim": [192, 211, 1053, 1038], "music_spark": [467, 254, 1042, 717]}
+const colorArt = Object.fromEntries(["background", "tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim", "effects/music_spark"].map(file => {
+  const img = new Image()
+  img.src = '/assets/maps/color_dance/' + file + '.png'
+  return [file.split('/').at(-1), img]
+}))
+const colorLayer = document.createElement('canvas')
+const colorContext = colorLayer.getContext('2d')
+const colorHeading = document.querySelector('#color-heading')
+const colorIntro = document.querySelector('#color-intro')
+const colorIntroCount = document.querySelector('#color-intro-count')
+const colorTarget = document.querySelector('#color-target')
+const colorTargetText = document.querySelector('#color-target-text')
+const colorSwatch = document.querySelector('#color-target-swatch')
+let colorLayerKey
+let colorOccupants = new Map()
+const colorSparks = new Map()
+
+function drawColorQuad(image, bounds, col, row, columns, rows, gap) {
+  const [x0,y0,x1,y1] = bounds
+  // Subdivide the projected quad to keep the image aligned with the stage plane.
+  for (let iy = 0; iy < 2; iy++) for (let ix = 0; ix < 2; ix++) {
+    const corners = [[ix,iy],[ix+1,iy],[ix+1,iy+1],[ix,iy+1]]
+    const src = corners.map(([u,v]) => [x0+(x1-x0)*u/2,y0+(y1-y0)*v/2])
+    const dst = corners.map(([u,v]) => colorProjection(
+      (col+gap+(1-2*gap)*u/2)/columns, (row+gap+(1-2*gap)*v/2)/rows))
+    for (const [a,b,c] of [[0,1,2],[0,2,3]]) {
+      paintFacet(colorContext,image,[src[a],src[b],src[c]],[dst[a],dst[b],dst[c]])
+    }
+  }
+}
+
+const v3Sprites = Object.fromEntries(['safe_marker','bomb_alert_rays','run_puff'].map(name=>{
+  const img = new Image()
+  img.src='/assets/ui/playtest_v3/'+name+'.png'
+  return [name,img]
+}))
+const v3Bounds = {"safe_marker": [45, 31, 1201, 1221], "bomb_alert_rays": [129, 102, 1368, 845], "run_puff": [204, 128, 1588, 760]}
+function drawV3Sprite(name,x,y,width,alpha=1) {
+  const image=v3Sprites[name]
+  if (!image.complete || !image.naturalWidth) return
+  const [l,t,r,b]=v3Bounds[name], height=width*(b-t)/(r-l)
+  ctx.save()
+  ctx.globalAlpha=alpha
+  ctx.drawImage(image,l,t,r-l,b-t,x-width/2,y-height/2,width,height)
+  ctx.restore()
+}
+
+function shadeColorCell(context, col, row, columns, rows, fill, stroke) {
+  const polygon = [[.035,.035],[.965,.035],[.965,.965],[.035,.965]]
+    .map(([u,v]) => colorProjection((col+u)/columns,(row+v)/rows))
+  traceTilePolygon(context,polygon)
+  if (fill) { context.fillStyle = fill; context.fill() }
+  if (stroke) { context.strokeStyle = stroke; context.lineWidth = 1.5; context.stroke() }
+}
+
+function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick, tournament, bomb, hit}, slot) {
+  const rows = tiles.length / columns
+  const loaded = image => image.complete && image.naturalWidth
+  const key = [canvas.width,canvas.height,disco.safe,disco.targets.join(','),...tiles,...Object.values(colorArt).map(loaded)].join('|')
+  if (key !== colorLayerKey) {
+    colorLayerKey = key
+    colorLayer.width = canvas.width
+    colorLayer.height = canvas.height
+    colorContext.setTransform(canvas.width/640,0,0,canvas.height/360,0,0)
+    colorContext.fillStyle = '#211235'
+    colorContext.fillRect(0,0,640,360)
+    if (loaded(colorArt.background)) colorContext.drawImage(colorArt.background,0,0,640,360)
+    tiles.forEach((state,index) => {
+      if (state === 'gone') return
+      const col = index % columns, row = Math.floor(index / columns)
+      const name = colorTileNames[(col+row)%4]
+      if (loaded(colorArt[name])) {
+        colorContext.filter = disco.targets.includes(index) ? 'brightness(1.22) saturate(1.22)' : 'none'
+        drawColorQuad(colorArt[name],colorBounds[name],col,row,columns,rows,.024)
+        colorContext.filter = 'none'
+      }
+      const sameColor = disco.targets.includes(index)
+      if (!sameColor) shadeColorCell(colorContext,col,row,columns,rows,'rgba(28,11,45,.42)')
+      if (sameColor && loaded(colorArt.safe_rim)) {
+        colorContext.globalAlpha = disco.targets.includes(index) ? 1 : .24
+        drawColorQuad(colorArt.safe_rim,colorBounds.safe_rim,col,row,columns,rows,.024)
+        colorContext.globalAlpha = 1
+      }
+    })
+  }
+  ctx.drawImage(colorLayer,0,0,640,360)
+  const remaining = disco.drop - tick
+  const fade = remaining <= 13 && remaining > 0 ? (1 - remaining / 13) * .86 : 0
+  tiles.forEach((state,index) => {
+    if (state === 'gone') return
+    const col = index % columns, row = Math.floor(index / columns)
+    const safe = disco.targets.includes(index)
+    if (safe) {
+      const glow = .57 + .39 * Math.sin(performance.now()/205)
+      shadeColorCell(ctx,col,row,columns,rows,null,'rgba(255,244,204,'+glow+')')
+      const [x,y]=colorProjection((col+.5)/columns,(row+.5)/rows)
+      drawV3Sprite('safe_marker',x,y,10,.88)
+    } else if (fade) {
+      shadeColorCell(ctx,col,row,columns,rows,'rgba(26,12,39,'+fade+')')
+    }
+  })
+  const actors = []
+  const now = performance.now()
+  for (const player of [...players].sort((a,b)=>a.y-b.y)) {
+    if (!player.alive) continue
+    const u = (player.x-floor.left)/(columns*tileSize), v = (player.y-floor.top)/(rows*tileSize)
+    const col = Math.floor(u*columns), row = Math.floor(v*rows)
+    const index = col >= 0 && col < columns && row >= 0 && row < rows ? row*columns+col : -1
+    const [x,y] = colorProjection(u,v)
+    const target = disco.targets.includes(index)
+    if (target && colorOccupants.get(player.slot) !== index) colorSparks.set(player.slot,{x,y,at:now})
+    colorOccupants.set(player.slot,target ? index : -1)
+    const spark = colorSparks.get(player.slot)
+    if (spark && now-spark.at < 440 && loaded(colorArt.music_spark)) {
+      const t = (now-spark.at)/440
+      const [l,h,r,b] = colorBounds.music_spark
+      ctx.globalAlpha = 1-t
+      ctx.drawImage(colorArt.music_spark,l,h,r-l,b-h,spark.x-12,spark.y-18-t*12,24,17)
+      ctx.globalAlpha = 1
+    }
+    const actor = {...player,x,y,showDanceLives:true}
+    actors.push(actor)
+    paintIceActor(actor,slot,null,tick,now)
+  }
+  paintArenaScores(tournament,players,slot,actors)
+  const color = palette[disco.safe].name.toUpperCase()
+  const seconds = Math.max(0,Math.ceil((disco.drop-Math.max(0,tick))/30))
+  const label = tick >= disco.drop ? color + ' · HOLD' : 'MOVE TO ' + color + ' · ' + seconds + 's'
+  if (colorTargetText.textContent !== label) {
+    colorTargetText.textContent = label
+    colorSwatch.style.backgroundImage = 'url("' + colorArt[colorTileNames[disco.safe]].src + '")'
+  }
+}
+
+const bombHeading = document.querySelector('#bomb-heading')
+const bombStatus = document.querySelector('#bomb-status')
+const bombText = document.querySelector('#bomb-text')
+const bombArt = Object.fromEntries(Object.entries({ background:'background', bomb:'props/bomb', pop:'effects/pop_fx', crate:'props/crate', bumper:'props/bumper' }).map(([key,path]) => {
+  const image = new Image()
+  image.src = '/assets/maps/bomb_pass/' + path + '.png'
+  return [key,image]
+}))
+
+let bombMotion = new Map()
+let bombTrails = []
+function projectBomb(x,y,floor,radius) {
+  // Map the existing rectangular walls onto the oval without changing server physics.
+  const a = 2*(x-floor.left-radius)/(floor.right-floor.left-2*radius)-1
+  const b = 2*(y-floor.top-radius)/(floor.bottom-floor.top-2*radius)-1
+  const u = a*Math.sqrt(Math.max(0,1-b*b/2))
+  const v = b*Math.sqrt(Math.max(0,1-a*a/2))
+  const w = 1-.244*v
+  return {x:640*(.494+.427*u/w), y:360*(.492+.305*v/w)}
+}
+
+let bombAudioWarning = ''
+let bombAudioBlast = null
+function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot) {
+  const ready = image => image.complete && image.naturalWidth
+  ctx.fillStyle = '#532e37'
+  ctx.fillRect(0,0,640,360)
+  if (ready(bombArt.background)) ctx.drawImage(bombArt.background,0,0,640,360)
+  const actors = players.filter(p=>p.alive).map(p=>({...p,...projectBomb(p.x,p.y,floor,radius)}))
+    .sort((a,b)=>a.y-b.y)
+  const seconds = Math.max(0,Math.ceil((bomb.ends-tick)/30))
+  const props = bombObstacles.map(prop => ({
+    ...projectBomb(prop.x,prop.y,floor,radius), prop,
+    width: projectBomb(prop.x+prop.radius,prop.y,floor,radius).x -
+      projectBomb(prop.x-prop.radius,prop.y,floor,radius).x
+  }))
+  if (tick < 0) { bombAudioWarning = ''; bombAudioBlast = null; bombMotion.clear(); bombTrails = [] }
+  const now=performance.now()
+  for (const actor of actors) {
+    const old=bombMotion.get(actor.slot)
+    if (!old || tick-(old.tick||0)>=5) {
+      if (old && Math.hypot(actor.x-old.x,actor.y-old.y)>3) bombTrails.push({...old,at:now})
+      bombMotion.set(actor.slot,{x:actor.x,y:actor.y,tick})
+    }
+  }
+  bombTrails=bombTrails.filter(trail=>now-trail.at<330)
+  for(const trail of bombTrails) {
+    const life=(now-trail.at)/330
+    drawV3Sprite('run_puff',trail.x,trail.y,12+life*12,(1-life)*.8)
+  }
+  const warning = bomb.ends + ':' + seconds
+  if (bomb.holder && tick >= 0 && seconds > 0 && seconds <= 3 && warning !== bombAudioWarning) {
+    bombAudioWarning = warning
+    pawAudio.cue('bomb')
+  }
+  if (bomb.blast && bomb.blast.until !== bombAudioBlast) {
+    bombAudioBlast = bomb.blast.until
+    pawAudio.cue('pop')
+  }
+  const carry = { up:[-15,-22], down:[15,-16], left:[-18,-18], right:[18,-18] }
+  for (const actor of [...actors,...props].sort((a,b)=>a.y-b.y)) {
+    if (actor.prop) {
+      const bumper = actor.prop.type === 'bumper'
+      const art = bombArt[actor.prop.type]
+      const crop = bumper ? [243,241,1026,544] : [358,86,806,841]
+      const height = actor.width * crop[3] / crop[2]
+      if (ready(art)) ctx.drawImage(art,...crop,actor.x-actor.width/2,actor.y-height*.78,actor.width,height)
+      continue
+    }
+    const holding = actor.slot === bomb.holder
+    if (holding) {
+      ctx.beginPath()
+      ctx.ellipse(actor.x,actor.y,18,7,0,0,Math.PI*2)
+      ctx.strokeStyle = seconds <= 3 ? '#ff4c54' : '#ff8583'
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    if (holding && actor.face === 'up') drawCarriedBomb(actor)
+    paintIceActor(actor,slot,null,tick,performance.now(),true)
+    if (holding && actor.face !== 'up') drawCarriedBomb(actor)
+  }
+
+  function drawCarriedBomb(actor) {
+    if (!ready(bombArt.bomb)) return
+    const size = seconds <= 3 ? 28 + Math.sin(tick*.5)*2 : 28
+    const [dx,dy] = carry[actor.face]
+    ctx.save()
+    if (seconds <= 3) {
+      ctx.shadowColor = '#ff452e'
+      ctx.shadowBlur = 12
+    }
+    const flight = bomb.pass && tick-bomb.pass.tick < 7 ? Math.max(0,1-(tick-bomb.pass.tick)/7) : 0
+    const source = flight ? projectBomb(bomb.pass.x,bomb.pass.y,floor,radius) : actor
+    const x=actor.x+dx+(source.x-actor.x)*flight
+    const y=actor.y+dy+(source.y-actor.y)*flight-Math.sin(flight*Math.PI)*14
+    ctx.drawImage(bombArt.bomb,274,59,880,1035,x-size/2,y-size/2,size,size*1.17)
+    drawV3Sprite('bomb_alert_rays',x,y-size*.66,20,seconds<=3?.95:.76)
+    ctx.restore()
+  }
+  if (bomb.blast && tick < bomb.blast.until && ready(bombArt.pop)) {
+    const progress = 1-(bomb.blast.until-tick)/21
+    const {x,y} = projectBomb(bomb.blast.x,bomb.blast.y,floor,radius)
+    const size = 64 + progress*62
+    ctx.globalAlpha = Math.min(1,(1-progress)*2)
+    ctx.drawImage(bombArt.pop,319,60,878,850,x-size/2,y-size*.8,size,size)
+    ctx.globalAlpha = 1
+  }
+  paintArenaScores(tournament,players,slot,actors)
+  const holder = players.find(p=>p.slot === bomb.holder)
+  const label = holder ? (holder.slot === slot ? 'YOU HAVE THE BOMB\n'+seconds+'s' : 'BOMB · '+seconds+'s · '+holder.name) + '\n'+bomb.stage+'/4' : bomb.blast && tick < bomb.blast.until ? 'BOOM!\n'+bomb.stage+'/4' : ''
+  bombStatus.hidden = !label
+  bombStatus.toggleAttribute('data-urgent', Boolean(holder && seconds <= 3))
+  if (bombText.textContent !== label) bombText.textContent = label
+}
+
+function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles, columns, tileSize, iceGrid, radius, bombObstacles, tick, humans }, slot, displayPlayers = players) {
+  const finished = Boolean(tournament?.result && tournament.nextIn === null)
+  pawAudio.change(finished ? 'home' : map)
+  const starting = tick < 0 && Boolean(tournament)
+  lobby.hidden = true
+  waiting.hidden = true
+  transition.hidden = !starting
+  game.hidden = starting || finished
+  globalMusic.hidden = starting
+  const musicParent = game.hidden ? document.body : leave.parentElement
+  if (!starting && lockedIntro) clearLockedTransition()
+  if (globalMusic.parentElement !== musicParent) musicParent.append(globalMusic)
+  finalScreen.hidden = !finished
+  if (starting) {
+    clearInput()
+    paintTransition(map,tournament,players,tick,disco)
+    return
+  }
+  if (finished) {
+    paintFinal(tournament,players,slot)
+    return
+  }
+  const ice = map === 'ice'
+  const colorDance = map === 'disco'
+  const bombPass = map === 'boom'
+  canvas.parentElement.classList.toggle('bomb-view', bombPass)
+  bombHeading.hidden = bombStatus.hidden = !bombPass
+  canvas.parentElement.classList.toggle('ice-view', ice)
+  canvas.parentElement.classList.toggle('color-view', colorDance)
+  for (const element of iceHud) element.hidden = !(ice || colorDance || bombPass) || (!ice && element.id === 'ice-heading')
+  colorHeading.hidden = colorTarget.hidden = !colorDance
+  colorIntro.hidden = true
+  if (!colorIntro.hidden) {
+    const cue = tick < 0 ? String(Math.ceil(-tick / 30)) : 'GO!'
+    if (colorIntroCount.textContent !== cue) colorIntroCount.textContent = cue
+  }
+  resizeCanvas(360)
+  if (ice) {
+    renderIceScene({ tiles, iceGrid, players, tick, tournament }, slot, displayPlayers)
+  } else if (colorDance) {
+    iceScene = null
+    if (tick < 0) { colorOccupants.clear(); colorSparks.clear() }
+    renderColorDance({players,tiles,columns,tileSize,floor,disco,tick,tournament,bomb,hit},slot)
+  } else {
+    iceScene = null
+    renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot)
+  }
+  paintResults(tournament, players)
+  const me = players.find(player => player.slot === slot)
+  const seconds = ticks => Math.max(0, Math.ceil(ticks / 30))
+  let task = ice ? 'Ice Panic · Round ' + (tournament?.round || 1) + '/' + (tournament?.totalRounds || 1) : (tournament ? tournament.round + '/' + tournament.totalRounds + ' · ' + tournament.time + 's · ' : '') + headings[map]
+  if (map === 'disco' && tick >= 0 && winner === null) {
+    const safe = palette[disco.safe]
+    task += ' · ' + safe.name + ' ' + safe.shape + ' · ' + disco.targets.length + ' safe tile(s)' + (tick >= disco.drop ? ' · Stay on a safe tile' :
+      ' · ' + seconds(disco.drop - tick) + 's')
+  }
+  if (map === 'boom' && bomb.holder && winner === null) {
+    task += ' · Player ' + bomb.holder + ' has the bomb · ' + seconds(bomb.ends - tick) + 's'
+  }
+  if (challenge.textContent !== task) challenge.textContent = task
+  let gameStatus = me.alive ? 'Match in progress' : ''
+  if (tick < 0) gameStatus = seconds(-tick) + 's to start'
+  if (winner !== null) gameStatus = winner === 0 ? 'Draw' : (players.find(player => player.slot === winner)?.name || 'Player ' + winner) + ' wins'
+  const message = ice || colorDance || bombPass ? (winner !== null || tick < 0 ? gameStatus : '') :
+    'Player ' + slot + ' (you)' + ' · ' + humans + ' human / ' + (4 - humans) + ' AI · ' + gameStatus
+  status.hidden = !message
+  if (status.textContent !== message) status.textContent = message
+}
+
+function paintResults(tournament, players) {
+  if (!tournament?.result) {
+    roundResults.hidden = true
+    return
+  }
+  const title = 'Round results · ' + Math.ceil(tournament.nextIn / 1000) + 's to next arena'
+  const entries = tournament.result.map(row => {
+    const name = players.find(p => p.slot === row.slot)?.name || 'Player ' + row.slot
+    return '#' + row.rank + ' · ' + name + ' · +' + row.points + ' · ' + row.total + ' pts'
+  })
+  const signature = JSON.stringify([title, entries])
+  if (roundResults.dataset.signature !== signature) {
+    roundResults.dataset.signature = signature
+    const heading = document.createElement('h2')
+    heading.textContent = title
+    const list = document.createElement('ul')
+    for (const label of entries) {
+      const row = document.createElement('li')
+      row.textContent = label
+      list.append(row)
+    }
+    roundResults.replaceChildren(heading, list)
+  }
+  roundResults.hidden = false
+}
+
+function post(action, current, extra = '') {
+  return fetch('/' + action + '?room=' + current.room + extra, {
+    method: 'POST', headers: { Authorization: current.token }
+  }).catch(() => {})
+}
+
+function direction() {
+  return {
+    x: Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft')),
+    y: Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'))
+  }
+}
+
+function sendInput() {
+  const current = session
+  if (!current?.token || current.sending || game.hidden) return
+  const { x, y } = direction()
+  const directionKey = x + ',' + y
+  const now = performance.now()
+  if (!dashPending && current.lastDirection === directionKey &&
+      ((!x && !y) || now - current.inputSentAt < 125)) return
+  const dash = dashPending ? '&dash=1' : ''
+  dashPending = false
+  current.sending = true
+  current.lastDirection = directionKey
+  current.inputSentAt = now
+  post('input', current, '&x=' + x + '&y=' + y + dash).finally(() => {
+    current.sending = false
+    if (session !== current) return
+    const next = direction()
+    if (dashPending || next.x + ',' + next.y !== directionKey) sendInput()
+  })
+}
+
+setInterval(sendInput, 35)
+for (const type of ['keydown', 'keyup']) {
+  window.addEventListener(type, event => {
+    if (event.code === 'Space' && !['INPUT', 'SELECT', 'BUTTON'].includes(event.target.tagName)) {
+      event.preventDefault()
+      if (type === 'keydown' && !event.repeat) {
+        dashPending = true
+        sendInput()
+      }
+      return
+    }
+    const key = event.key.toLowerCase()
+    if (!movement.has(key) || ['INPUT', 'SELECT'].includes(event.target.tagName)) return
+    event.preventDefault()
+    if (type === 'keydown') keys.add(key)
+    else keys.delete(key)
+    sendInput()
+  })
+}
+function clearInput() {
+  keys.clear()
+  dashPending = false
+  sendInput()
+}
+window.addEventListener('blur', clearInput)
+for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
+</script>
+<script src="/followup-ui.js"></script>
+</html>
