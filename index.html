@@ -269,7 +269,7 @@
   #final-screen .result-title-fallback { font-size:clamp(14px,4cqw,64px); color:#fff0c4; text-shadow:0 2px #36204e; }
   #final-screen .result-panel-fallback { position:absolute; border-radius:2cqw; background:#492f67; border:2px solid #c29ae4; }
   #final-screen .result-podium-fallback { position:absolute; border-radius:2cqw; background:linear-gradient(180deg,#76558d,#48305f); border:2px solid #bd93db; }
-  #final-screen .followup-rank-message { border-radius:2em; background-color:#ffe3a1; }
+  #final-screen .followup-rank-message { background-color:transparent; }
   #final-screen .followup-leader-name,#final-screen .followup-leader-points { color:#fff5ff; text-shadow:0 1px 3px #36204e; }
   #final-screen[data-leader-art] .followup-leader-name,#final-screen[data-leader-art] .followup-leader-points { color:#44234e; text-shadow:none; }
   .followup-name { color:#fff5ff; justify-items:start; text-align:left; display:block; line-height:1.75; white-space:nowrap; text-overflow:ellipsis }
@@ -2450,5 +2450,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=6"></script>
+<script src="/followup-ui.js?r=7"></script>
 </html>
