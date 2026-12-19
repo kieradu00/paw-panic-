@@ -351,6 +351,16 @@
 
   #transition-screen {background:#140e29}
   #transition-screen>.followup-stage {width:100%;height:100%;aspect-ratio:auto}
+  #transition-fallback { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(86%,620px);
+    padding:clamp(18px,4vw,52px); text-align:center; color:#fff4de; background:#38255e; border:2px solid #e8b865;
+    border-radius:26px; box-shadow:0 12px 40px #0d0929; }
+  #transition-fallback h2 { margin:.25em 0; font-size:clamp(26px,5vw,56px); }
+  #transition-fallback p { color:#efe7ff; font-size:clamp(15px,2.4vw,24px); }
+  #transition-fallback strong { color:#ffda83; font-size:clamp(24px,4vw,44px); }
+  #late-rule { position:absolute; left:50%; bottom:14%; transform:translateX(-50%); width:max-content; max-width:90%;
+    border-radius:12px; padding:.55em .85em; color:#fff5df; background:#38255ef2; text-align:center;
+    font-size:clamp(12px,1.4vw,20px); pointer-events:none; }
+
   .utilities {width:auto; justify-content:flex-end; gap:clamp(6px,1vw,18px)}
   .utilities .utility-button {width:clamp(95px,12vw,204px)}
   #home-music {display:block;position:relative;width:clamp(26px,3.8vw,64px);aspect-ratio:1}
@@ -496,12 +506,15 @@
     <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" src="/assets/ui/playtest_v3/bomb_status_frame.png" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
     <div id="color-intro" class="ice-art" hidden>Stand on the target color!<strong id="color-intro-count"></strong></div>
     <section id="round-results" hidden></section>
+    <div id="late-rule" hidden></div>
   </div>
 </section>
 <section id="final-screen" class="followup-screen" hidden>
   <div id="outcome-stage" class="followup-stage"><button id="play-again">Play Again</button><button id="return">Back to Lobby</button></div>
 </section>
-<section id="transition-screen" class="followup-screen" hidden><div class="followup-stage"></div></section>
+<section id="transition-screen" class="followup-screen" hidden><div class="followup-stage">
+  <div id="transition-fallback"><span></span><h2></h2><p></p><strong></strong></div>
+</div></section>
 <section class="waiting followup-screen" hidden>
   <div id="waiting-stage" class="followup-stage">
     <img class="waiting-logo" src="/assets/home/logo.png?v=3" alt="Paw Panic!">
@@ -520,7 +533,7 @@
 </section>
 </main>
 <button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.png" alt=""></button>
-<script src="/game-audio.js"></script>
+<script src="/game-audio.js?r=2"></script>
 <script>
 const form = document.querySelector('.home-layout')
 const nameField = document.querySelector('#name')
@@ -748,6 +761,7 @@ function showWaitingPlayers(players) {
 function closeSession(message = '') {
   pawAudio.change('home')
   clearInterval(session?.queueClock)
+  clearTimeout(session?.resultWarmTimer)
   session?.controls?.close()
   session?.stream.close()
   cancelAnimationFrame(frameRequest)
@@ -771,6 +785,7 @@ function closeSession(message = '') {
   homeMusic.append(globalMusic)
   globalMusic.hidden = false
   clearLockedTransition()
+  resetRoundFallback()
   finalScreen.hidden = true
   roundResults.hidden = true
   challenge.textContent = ''
@@ -798,6 +813,7 @@ document.querySelector('#join-room').onsubmit = event => {
 }
 
 function connect(mode, options = {}) {
+  warmLockedRound(1)
   warmGamePortraits()
   for (const avatar of rosterIds) if (avatar !== 'kiko') loadHomePortrait(avatar)
   pawAudio.unlock()
@@ -839,7 +855,8 @@ function connect(mode, options = {}) {
     current.privateRoom = null
     lobbyStatus.textContent = 'Match found!'
     openControls(current)
-    warmResultArt()
+    clearTimeout(current.resultWarmTimer)
+    current.resultWarmTimer=setTimeout(()=>{if(session===current)warmResultArt()},16500)
   })
   stream.addEventListener('refused', event => {
     if (session === current) closeSession(JSON.parse(event.data))
@@ -847,9 +864,11 @@ function connect(mode, options = {}) {
   stream.onerror = () => {
     if (session === current) closeSession('Connection lost. Join a new match to continue.')
   }
-  stream.onmessage = event => {
-    if (session !== current) return
-    const snapshot = JSON.parse(event.data)
+  stream.onmessage = event => acceptSnapshot(current,JSON.parse(event.data))
+}
+
+function acceptSnapshot(current,snapshot) {
+    if (session !== current || (snapshot.version !== undefined && snapshot.version <= (current.snapshot?.version ?? -1))) return
     const previous = current.snapshot
     const now = performance.now()
     const sameRound = previous?.map === snapshot.map && snapshot.tick > previous.tick &&
@@ -857,14 +876,13 @@ function connect(mode, options = {}) {
     current.visualFrom = sameRound ? (current.displayPlayers || previous.players) : null
     const elapsed = now - (current.receivedAt ?? now)
     if (sameRound && elapsed > 4) {
-      current.blendMs = Math.min(125, Math.max(34, (current.blendMs || 34)*.55 + elapsed*.45))
+      current.blendMs = Math.min(165, Math.max(45, (current.blendMs || 45)*.55 + elapsed*.45))
     } else if (!sameRound && (previous?.map !== snapshot.map || snapshot.tick <= 0)) {
       current.blendMs = 34
     }
     current.snapshot = snapshot
     current.receivedAt = now
     if (!frameRequest) frameRequest = requestAnimationFrame(renderMatchFrame)
-  }
 }
 
 let copyFeedbackTimer
@@ -913,14 +931,34 @@ function renderMatchFrame(now) {
     const past = previous?.find(candidate => candidate.slot === player.slot)
     const face = running && player.alive && player.slot === current.slot && (input.x || input.y) && !player.dashing
       ? (input.x ? (input.x < 0 ? 'left' : 'right') : (input.y < 0 ? 'up' : 'down')) : player.face
-    if (fraction >= 1 || !past?.alive || !player.alive || Math.hypot(player.x-past.x,player.y-past.y)>85) {
-      return face === player.face ? player : {...player,face}
-    }
-    return {...player,face,x:past.x+(player.x-past.x)*fraction,y:past.y+(player.y-past.y)*fraction}
+    const snap = fraction >= 1 || !past?.alive || !player.alive || (snapshot.map==='boom'&&past.hits!==player.hits)
+    const localDash = running && player.alive && player.slot===current.slot && now-(current.localDashAt??-Infinity)<100
+    return {...player,face,dashReadyFlash:player.dashReadyFlash || localDash,
+      x:snap?player.x:past.x+(player.x-past.x)*fraction,y:snap?player.y:past.y+(player.y-past.y)*fraction}
   })
   current.displayPlayers = displayPlayers
-  draw(snapshot, current.slot, displayPlayers)
-  if (running && (fraction < 1 || (snapshot.map === 'ice' && iceScene?.effects.length))) {
+  const visual = current.visualLead || {x:0,y:0,last:now-16}
+  current.visualLead=visual
+  const player=displayPlayers.find(p=>p.slot===current.slot)
+  const nearBounds=!player || player.x<snapshot.floor.left+19 || player.x>snapshot.floor.right-19 ||
+    player.y<snapshot.floor.top+19 || player.y>snapshot.floor.bottom-19
+  const scale=running && player?.alive && !nearBounds && now-current.receivedAt<230
+    ? 10/Math.max(1,Math.hypot(input.x,input.y)) : 0
+  const dt=Math.min(50,Math.max(0,now-visual.last))
+  const ease = 1 - Math.exp(-dt/34)
+  visual.last=now
+  visual.x+=(input.x*scale-visual.x)*ease
+  visual.y+=(input.y*scale-visual.y)*ease
+  if (!running || !player?.alive) {visual.x=0;visual.y=0}
+  const shown=displayPlayers.map(p=>p===player?{...p,x:p.x+visual.x,y:p.y+visual.y}:p)
+  if (snapshot.impactEvent && snapshot.impactEvent.version !== current.lastAudibleImpact &&
+      snapshot.impactEvent.slots.includes(current.slot)) {
+    current.lastAudibleImpact=snapshot.impactEvent.version
+    pawAudio.cue('impact')
+  }
+  draw(snapshot, current.slot, shown)
+  const easingInput=Math.abs(input.x*scale-visual.x)+Math.abs(input.y*scale-visual.y)>.15
+  if (running && (fraction < 1 || easingInput || now-(current.localDashAt??-Infinity)<100 || (snapshot.map === 'ice' && iceScene?.effects.length))) {
     frameRequest = requestAnimationFrame(renderMatchFrame)
   }
 }
@@ -1323,7 +1361,6 @@ function renderIceScene(state, slot, displayPlayers) {
       pawAudio.cue('ice')
     }
   })
-  let newHeavyImpact = false
   for (const player of players) {
     const previous = iceScene.players.find(candidate => candidate.slot === player.slot)
     if (previous?.alive && !player.alive) spawnEffect('splash', player.x, player.y)
@@ -1337,7 +1374,6 @@ function renderIceScene(state, slot, displayPlayers) {
     }
     if (player.iceImpact?.strong && player.iceImpact.tick !== previous?.iceImpact?.tick) {
       spawnEffect('impact', player.x, player.y)
-      newHeavyImpact = true
     }
     const interval = player.dashing ? 55 : 145
     if (player.alive && distance > (player.dashing ? 1 : 2) &&
@@ -1346,7 +1382,6 @@ function renderIceScene(state, slot, displayPlayers) {
       iceScene.lastSnow.set(player.slot, now)
     }
   }
-  if (newHeavyImpact) pawAudio.cue('impact')
   Object.assign(iceScene, { tick, tiles, players })
 
   paintIceFloor(tiles, iceGrid)
@@ -1728,10 +1763,15 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
   transition.hidden = !starting
   const enteringGame = game.hidden && !starting && !finished
   game.hidden = starting || finished
-  if (enteringGame) canvas.focus({ preventScroll:true })
+  if (enteringGame) {
+    canvas.focus({ preventScroll:true })
+    keepRulesVisible(map)
+    const round=tournament?.round || 1
+    setTimeout(()=>{if(session?.snapshot?.map===map)warmLockedRound(round+1)},4500)
+  }
   globalMusic.hidden = starting
   const musicParent = game.hidden ? document.body : leave.parentElement
-  if (!starting && lockedIntro) clearLockedTransition()
+  if (!starting && (lockedIntro || pendingIntro)) clearLockedTransition()
   if (globalMusic.parentElement !== musicParent) musicParent.append(globalMusic)
   finalScreen.hidden = !finished
   if (starting) {
@@ -1840,7 +1880,7 @@ function openControls(current) {
   const deadline = setTimeout(() => { if (!current.controlsReady) socket.close() }, 22000)
   socket.onopen = () => {
     if (session !== current) return socket.close()
-    socket.send(JSON.stringify({ type:'bind',room:current.room,token:current.token }))
+    socket.send(JSON.stringify({ type:'bind',room:current.room,token:current.token,snapshots:true }))
   }
   socket.onmessage = event => {
     if (session !== current || current.controls !== socket) return
@@ -1851,13 +1891,15 @@ function openControls(current) {
       current.controlsReady = true
       current.inputSentAt = -Infinity
       sendInput()
+    } else if (message.type === 'snapshot' && message.state) {
+      acceptSnapshot(current,message.state)
     } else if (message.type === 'ack' && Number.isSafeInteger(message.seq)) {
       if (message.seq > (current.controlAck || 0)) {
         current.controlAck = message.seq
         current.controlAckAt = performance.now()
       }
       const last = current.controlPacket
-      if (last && message.seq === last.seq) confirmInput(current,last.version,last.directionKey,last.dash)
+      if (last && message.seq >= last.firstSeq && message.seq <= last.seq) confirmInput(current,last.version,last.directionKey,last.dash)
     }
   }
   socket.onclose = () => {
@@ -1903,7 +1945,7 @@ function sendInput() {
     const sent = current.controlPacket
     if (!sent || (current.controlAck || 0) >= sent.seq || now - Math.max(sent.unackedSince, current.controlAckAt || 0) < 1000) {
       const unackedSince = sent && (current.controlAck || 0) < sent.seq ? sent.unackedSince : now
-      current.controlPacket = {seq,version,directionKey,dash,unackedSince}
+      current.controlPacket = {seq,version,directionKey,dash,unackedSince,firstSeq:sent?.version===version?sent.firstSeq:seq}
       control.send(JSON.stringify({type:'input',x,y,seq,dashId:dash?.id}))
       return
     }
@@ -1933,6 +1975,13 @@ for (const type of ['keydown', 'keyup']) {
       if (type === 'keydown' && !event.repeat && session?.token && !game.hidden) {
         session.dashSeq = (session.dashSeq || 0) + 1
         dashPending = { id: session.dashSeq, at: performance.now() }
+        const player=session.snapshot?.players.find(p=>p.slot===session.slot)
+        if(player?.alive && performance.now()-(session.localDashAt??-Infinity)>500){
+          session.localDashAt=performance.now()
+          if(pawAudio.unlocked) pawAudio.cue('dash')
+          else pawAudio.unlock()?.then(()=>{if(session?.localDashAt && performance.now()-session.localDashAt<250)pawAudio.cue('dash')})
+          if(!frameRequest)frameRequest=requestAnimationFrame(renderMatchFrame)
+        }
         sendInput()
       }
       return
@@ -1955,5 +2004,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js"></script>
+<script src="/followup-ui.js?r=2"></script>
 </html>

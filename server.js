@@ -141,6 +141,8 @@ function reset(room) {
   room.nextCrack = null
   room.tick = 0
   room.hit = 0
+  room.impactEvent = null
+  room.lastImpactVersion = null
   const count = room.map === 'ice' ? iceGrid.centers.length : tileCount
   room.tiles = Array.from({ length: count }, () => ({ state: 'ice', until: 0 }))
   const unclaimed = spawnPoints.map((_, i) => i + 1)
@@ -504,6 +506,11 @@ function step(room) {
       const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
       if (closing <= 0.2) continue
       room.hit = 5
+      if ((closing > 2.4 || a.dashUntil > room.tick || b.dashUntil > room.tick) &&
+          (!room.lastImpactVersion || (room.stateVersion || 0) - room.lastImpactVersion >= 3)) {
+        room.lastImpactVersion=room.stateVersion || 0
+        room.impactEvent={version:room.lastImpactVersion+1,slots:[a.slot,b.slot]}
+      }
       if (room.map === 'ice' && iceDashCollision(room, a, b, nx, ny, closing)) continue
       const impulse = room.map==='ice' ? Math.min(1.05,.26+closing*.18) : Math.min(5, 0.8 + closing * 0.44)
       const recoilA = a.dashUntil > room.tick ? 0.55 : 1
@@ -705,12 +712,19 @@ setInterval(() => {
       time: Math.max(0, Math.ceil(((room.map==='boom'?1284:1800)-Math.max(0,room.tick))/30)),
       phase: room.tick < -v3.countdown ? 'roundIntro' : room.tick < -v3.go ? 'countdown' : room.tick<0 ? 'go' : 'playing'
     } : null
-    const snapshot = JSON.stringify({ tournament, map: room.map, disco: room.disco, bomb: room.bomb, players, winner: room.winner, hit: room.hit, floor, radius, tileSize, columns,
+    room.stateVersion=(room.stateVersion||0)+1
+    const snapshot = JSON.stringify({ version:room.stateVersion,impactEvent:room.impactEvent && room.stateVersion-room.impactEvent.version<10?room.impactEvent:undefined,tournament, map: room.map, disco: room.disco, bomb: room.bomb, players, winner: room.winner, hit: room.hit, floor, radius, tileSize, columns,
       bombObstacles: room.map === 'boom' ? bombObstacles : undefined,
       iceGrid: room.map === 'ice' ? { radius: iceGrid.radius, centers: iceGrid.centers } : undefined,
       tiles: room.tiles.map(t => t.state), tick: room.tick, humans: room.players.length })
     room.hit = Math.max(0, room.hit - 1)
+    const packet='{"type":"snapshot","state":'+snapshot+'}'
     for (const p of [...room.players]) {
+      const ws=p.controlSocket
+      const onSocket=ws?.snapshots && ws.readyState===1 && ws.bufferedAmount<6500
+      if(onSocket && room.stateVersion%2===0) ws.send(packet)
+      // Keep EventSource alive as a fallback but don't send duplicate full-rate state.
+      if(onSocket && room.stateVersion%6!==0) continue
       if (p.stream.writableLength > 16384) {
         p.stream.destroy()
       } else {
@@ -751,7 +765,7 @@ const server = http.createServer((req, res) => {
     return res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(gameAudioScript)
   }
   if (req.method === 'GET' && lockedFiles.has(url.pathname)) {
-    return res.writeHead(200,{'Content-Type':lockedTypes[url.pathname.split('.').pop()]}).end(lockedFiles.get(url.pathname))
+    return res.writeHead(200,{'Content-Type':lockedTypes[url.pathname.split('.').pop()], 'Cache-Control':'public, max-age=3600'}).end(lockedFiles.get(url.pathname))
   }
   if (req.method === 'GET' && url.pathname === '/followup-ui.js') {
     return res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(followupScript)
@@ -907,6 +921,7 @@ controlSockets.on('connection', ws => {
       if (!boundPlayer) return ws.close(1008)
       boundPlayer.controlSocket?.close(1000)
       boundPlayer.controlSocket = ws
+      ws.snapshots = msg.snapshots === true
       clearTimeout(deadline)
       ws.send(JSON.stringify({ type:'ready' }))
       return

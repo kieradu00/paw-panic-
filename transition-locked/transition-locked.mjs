@@ -11,16 +11,30 @@ const ROLES=['kiko','capy','pingu','momo','ducky','shark'];
 export const LAYOUT=Object.freeze({width:W,height:H,digit:DIGIT,fullCountdown:TIMER,scorePatch:SCORE,cardLeft:SLOTS,cardWidth:230,cardTop:780,cardHeight:69,avatarSize:83,music:[1591,855,49,49]});
 const loadImage=(url)=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Cannot load '+url));image.src=url;});
 const path=(base,file)=>new URL(file,base.endsWith('/')?base:base+'/').href;
-export async function preloadLockedTransition(assetBase=new URL('./assets/',import.meta.url).href){
+const sharedAssets=new Map();
+export async function preloadLockedTransition(assetBase=new URL('./assets/',import.meta.url).href, onlyRound=null){
   assetBase=new URL(assetBase,document.baseURI).href;
-  const [images,bounds]=await Promise.all([
-    Promise.all([...Array(3)].flatMap((_,i)=>['approved','blank'].map(k=>loadImage(path(assetBase,'round'+(i+1)+'-'+k+'.png')))).concat(ROLES.map(r=>loadImage(path(assetBase,'avatar_'+r+'.webp'))),['on','off'].map(s=>loadImage(path(assetBase,'music_'+s+'.webp'))))),
-    fetch(path(assetBase,'alpha-bounds.json')).then(r=>{if(!r.ok)throw Error('Missing alpha bounds');return r.json();}),
-    (async()=>{const face=new FontFace('PawLocked', 'url("'+path(assetBase,'Nunito-Bold.ttf')+'")',{weight:'700'});document.fonts.add(await face.load());})()
+  const chosen=onlyRound===null?[1,2,3]:[onlyRound];
+  if(chosen.some(n=>![1,2,3].includes(n)))throw Error('round must be 1, 2 or 3');
+  if(!sharedAssets.has(assetBase)){
+    const common=Promise.all([
+      Promise.all(ROLES.map(r=>loadImage(path(assetBase,'avatar_'+r+'.webp')).catch(()=>null))),
+      Promise.all(['on','off'].map(s=>loadImage(path(assetBase,'music_'+s+'.webp')).catch(()=>null))),
+      fetch(path(assetBase,'alpha-bounds.json')).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      (async()=>{try{const face=new FontFace('PawLocked','url("'+path(assetBase,'Nunito-Bold.ttf')+'")',{weight:'700'});document.fonts.add(await face.load());}catch{}})()
+    ]);
+    sharedAssets.set(assetBase,common);
+  }
+  const rounds=[];
+  const [,[avatars,music,bounds]]=await Promise.all([
+    Promise.all(chosen.map(async n=>{
+      const [approved,blank]=await Promise.all(['approved','blank'].map(k=>loadImage(path(assetBase,'round'+n+'-'+k+'.png'))));
+      if([approved,blank].some(im=>im.naturalWidth!==W||im.naturalHeight!==H))throw Error('Approved image size mismatch.');
+      rounds[n-1]={approved,blank};
+    })),
+    sharedAssets.get(assetBase)
   ]);
-  const rounds=Array.from({length:3},(_,i)=>({approved:images[i*2],blank:images[i*2+1]}));
-  for(const r of rounds)for(const im of Object.values(r))if(im.naturalWidth!==W||im.naturalHeight!==H)throw Error('Approved image size mismatch.');
-  return {rounds,avatars:Object.fromEntries(ROLES.map((r,i)=>[r,images[6+i]])),music:{on:images[12],off:images[13]},bounds};
+  return {rounds,avatars:Object.fromEntries(ROLES.map((r,i)=>[r,avatars[i]])),music:{on:music[0],off:music[1]},bounds};
 }
 const copy=(ctx,im,[x,y,w,h])=>ctx.drawImage(im,x,y,w,h,x,y,w,h);
 function fittedText(ctx,text,x,y,maxW,size,align='left',minSize=size-7){
@@ -101,7 +115,7 @@ export function mountLockedTransition(host,assets,{onMusicToggle=()=>{},showMusi
     if(tok!==lastToken){lastToken=tok;lastChange=performance.now();live.textContent=state.phase==='go'?'Go!':Number.isFinite(state.secondsRemaining)?'Starts in '+Math.ceil(state.secondsRemaining):'Get ready!';}
     canvas.setAttribute('aria-label',['Ice Panic: be the last one standing. Dash to push rivals. Avoid cracking ice.','Color Dance: stand on the target color.','Bomb Pass: tag to pass the bomb. Four bombs, 10 seconds each.'][state.round-1]+(state.round>1?' Previous round: '+(state.previousRoundPlayers??[]).map(p=>p.nickname+' '+(p.roundPoints??'—')).join(', '):''));
     const m=state.musicMuted?'off':'on',im=assets.music[m],b=assets.bounds['music_'+m];
-    const c=icon.getContext('2d');c.clearRect(0,0,100,100);c.drawImage(im,b[0],b[1],b[2]-b[0],b[3]-b[1],0,0,100,100);
+    const c=icon.getContext('2d');c.clearRect(0,0,100,100);if(im&&b)c.drawImage(im,b[0],b[1],b[2]-b[0],b[3]-b[1],0,0,100,100);else{c.fillStyle='#fff';c.font='bold 65px sans-serif';c.fillText('♪',25,74);}
     button.setAttribute('aria-pressed',String(!!state.musicMuted));button.title=button.getAttribute('aria-pressed')==='true'?'Unmute music':'Mute music';button.setAttribute('aria-label',button.title);
     cancelAnimationFrame(frame);paint();
   }

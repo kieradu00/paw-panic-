@@ -364,42 +364,85 @@ function paintFinal(tournament, players, slot) {
   playAgain.title = playAgain.disabled ? 'Waiting for the room host' : ''
 }
 
-const lockedTransition = import('/transition-locked/transition-locked.mjs').then(async module=>({
-  module, assets:await module.preloadLockedTransition('/transition-locked/assets/')
-})).catch(error=>{ console.error(error); return null })
-let lockedIntro, lockedGeneration = 0, pendingIntro
+const roundCopy = {
+  ice:['Ice Panic','Keep moving as the ice breaks. Dash to push rivals. Be the last one standing.'],
+  disco:['Color Dance','Run to the target color before the timer ends. One player per safe tile. Two misses eliminate you.'],
+  boom:['Bomb Pass','Tag a rival to pass the bomb. Stay away from the blast. Fewer hits wins.']
+}
+const transitionFallback=document.querySelector('#transition-fallback')
+const lateRule=document.querySelector('#late-rule')
+const lockedTransition = import('/transition-locked/transition-locked.mjs?r=2').catch(()=>null)
+const warmedLockedRounds=new Map()
+function warmLockedRound(round) {
+  if (!round || round>3) return Promise.resolve(null)
+  if (!warmedLockedRounds.has(round)) {
+    warmedLockedRounds.set(round,lockedTransition.then(async module=>module && ({
+      module, assets:await module.preloadLockedTransition('/transition-locked/assets/',round)
+    })).catch(()=>null))
+  }
+  return warmedLockedRounds.get(round)
+}
+let lockedIntro, lockedGeneration=0, pendingIntro, transitionSeenAt, lateRuleTimer
 function clearLockedTransition() {
   lockedGeneration++
-  pendingIntro = null
+  pendingIntro=null
   lockedIntro?.destroy()
-  lockedIntro = null
+  lockedIntro=null
+  transitionFallback.hidden=false
+}
+function keepRulesVisible(map) {
+  if (!transitionSeenAt || performance.now()-transitionSeenAt<1800) {
+    const [title,rule]=roundCopy[map]
+    lateRule.textContent=title+' · '+rule
+    lateRule.hidden=false
+    clearTimeout(lateRuleTimer)
+    lateRuleTimer=setTimeout(()=>{lateRule.hidden=true},4500)
+  }
+  transitionSeenAt=null
+}
+function resetRoundFallback() {
+  transitionSeenAt=null
+  lateRule.hidden=true
+  clearTimeout(lateRuleTimer)
 }
 function paintTransition(map, tournament, players, tick) {
-  const phase = tournament.phase === 'roundIntro' ? 'reading' : tournament.phase
-  const state = {
-    round:tournament.round, phase,
-    secondsRemaining:phase==='countdown' ? Math.ceil((-tick-15)/30) : null,
-    previousRoundPlayers:(tournament.previousResult || []).map(result=>{
-      const player=players.find(player=>player.slot===result.slot)
-      return {characterId:player?.avatar, nickname:player?.name, roundPoints:result.points}
+  transitionSeenAt??=performance.now()
+  const phase=tournament.phase==='roundIntro'?'reading':tournament.phase
+  const secondsRemaining=phase==='countdown'?Math.ceil((-tick-15)/30):null
+  const [title,rule]=roundCopy[map]
+  transitionFallback.querySelector('span').textContent='Round '+tournament.round+' / '+tournament.totalRounds
+  transitionFallback.querySelector('h2').textContent=title
+  transitionFallback.querySelector('p').textContent=rule
+  transitionFallback.querySelector('strong').textContent=phase==='go'?'GO!':secondsRemaining ?? 'Get ready!'
+  const state={
+    round:tournament.round,phase,secondsRemaining,
+    previousRoundPlayers:(tournament.previousResult||[]).map(result=>{
+      const player=players.find(p=>p.slot===result.slot)
+      return {characterId:player?.avatar,nickname:player?.name,roundPoints:result.points}
     }),
     musicMuted:!pawAudio.enabled
   }
   if (lockedIntro) { pendingIntro=state; lockedIntro.setState(state); return }
-  const starting = !pendingIntro
+  const starting=!pendingIntro
   pendingIntro=state
   if (!starting) return
   const generation=lockedGeneration
-  lockedTransition.then(bundle=>{
-    if (generation!==lockedGeneration || transition.hidden) return
-    if (!bundle) { transitionStage.textContent='Round artwork could not load.'; return }
-    lockedIntro=bundle.module.mountLockedTransition(transitionStage,bundle.assets,{
-      onMusicToggle(){
-        globalMusic.click()
-        lockedIntro.setState({...pendingIntro,musicMuted:!pawAudio.enabled})
-      }
-    })
-    lockedIntro.setState(pendingIntro)
+  warmLockedRound(state.round).then(bundle=>{
+    if (!bundle || generation!==lockedGeneration || transition.hidden) return
+    try {
+      lockedIntro=bundle.module.mountLockedTransition(transitionStage,bundle.assets,{
+        onMusicToggle(){
+          globalMusic.click()
+          lockedIntro?.setState({...pendingIntro,musicMuted:!pawAudio.enabled})
+        }
+      })
+      lockedIntro.setState(pendingIntro)
+      transitionFallback.hidden=true
+    } catch {
+      lockedIntro?.destroy()
+      lockedIntro=null
+      transitionFallback.hidden=false
+    }
   })
 }
 function paintWaitingCards(players) {

@@ -44,7 +44,7 @@ const pawAudio = (() => {
     source.start()
     if (active) {
       const previous = active
-      previous.gain.gain.cancelAndHoldAtTime(now)
+      hold(previous.gain.gain,now)
       previous.gain.gain.linearRampToValueAtTime(0,now+1.05)
       previous.source.stop(now+1.06)
       previous.source.onended = () => { previous.source.disconnect(); previous.gain.disconnect() }
@@ -53,14 +53,15 @@ const pawAudio = (() => {
   }
 
   function unlock() {
-    if (!window.AudioContext) return
+    const Context=window.AudioContext || window.webkitAudioContext
+    if (!Context) return
     if (!context) {
-      context = new AudioContext()
+      context = new Context()
       music = context.createGain()
       music.gain.value = enabled ? 1 : 0
       music.connect(context.destination)
     }
-    context.resume().then(() => change(key)).catch(() => {})
+    return context.resume().then(() => { change(key) }).catch(() => {})
   }
 
   function setEnabled(value) {
@@ -72,15 +73,22 @@ const pawAudio = (() => {
     }
   }
 
+  function hold(parameter,now) {
+    if (typeof parameter.cancelAndHoldAtTime==='function') parameter.cancelAndHoldAtTime(now)
+    else { const old=parameter.value; parameter.cancelScheduledValues(now); parameter.setValueAtTime(old,now) }
+  }
+
   function cue(type) {
     if (context?.state !== 'running') return
     const now = context.currentTime
     const volume = music.gain
-    volume.cancelAndHoldAtTime(now)
-    volume.linearRampToValueAtTime(enabled ? .24 : 0, now+.014)
-    volume.setTargetAtTime(enabled ? 1 : 0, now+.25,.17)
+    if(type!=='dash'){
+      hold(volume,now)
+      volume.linearRampToValueAtTime(enabled ? .24 : 0, now+.014)
+      volume.setTargetAtTime(enabled ? 1 : 0, now+.25,.17)
+    }
     const [start,end,length,level] = {
-      impact:[190,53,.15,.31], ice:[1050,275,.18,.13],
+      dash:[420,190,.085,.12], impact:[190,53,.15,.31], ice:[1050,275,.18,.13],
       bomb:[780,640,.105,.19], pop:[145,43,.27,.25]
     }[type]
     const tone = context.createOscillator(), envelope = context.createGain()
