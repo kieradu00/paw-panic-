@@ -9,34 +9,53 @@ const DIGIT=[1296,635,72,78], TIMER=[1027,635,344,79], SCORE=[500,756,981,112];
 const SLOTS=[510,754,997,1240]; // original chip left x coordinates
 const ROLES=['kiko','capy','pingu','momo','ducky','shark'];
 export const LAYOUT=Object.freeze({width:W,height:H,digit:DIGIT,fullCountdown:TIMER,scorePatch:SCORE,cardLeft:SLOTS,cardWidth:230,cardTop:780,cardHeight:69,avatarSize:83,music:[1591,855,49,49]});
-const loadImage=(url)=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Cannot load '+url));image.src=url;});
+const loadImage=(url,priority='low')=>new Promise((resolve,reject)=>{
+  const image=new Image();
+  image.fetchPriority=priority;
+  image.onload=()=>image.decode().then(()=>resolve(image),reject);
+  image.onerror=()=>reject(new Error('Cannot load '+url));
+  image.src=url;
+});
 const path=(base,file)=>new URL(file,base.endsWith('/')?base:base+'/').href;
 const sharedAssets=new Map();
-export async function preloadLockedTransition(assetBase=new URL('./assets/',import.meta.url).href, onlyRound=null){
+function commonAssets(base) {
+  if(sharedAssets.has(base))return sharedAssets.get(base);
+  const common={avatars:{},music:{},bounds:{}};
+  sharedAssets.set(base,common);
+  for(const role of ROLES)loadImage(path(base,'avatar_'+role+'.webp')).then(i=>common.avatars[role]=i).catch(()=>{});
+  for(const state of ['on','off'])loadImage(path(base,'music_'+state+'.webp')).then(i=>common.music[state]=i).catch(()=>{});
+  fetch(path(base,'alpha-bounds.json')).then(r=>r.ok?r.json():{}).then(bounds=>Object.assign(common.bounds,bounds)).catch(()=>{});
+  if(typeof FontFace==='function'){
+    const face=new FontFace('PawLocked','url("'+path(base,'Nunito-Bold.ttf')+'")',{weight:'700'});
+    face.load().then(loaded=>document.fonts.add(loaded)).catch(()=>{});
+  }
+  return common;
+}
+export async function preloadLockedTransition(assetBase=new URL('./assets/',import.meta.url).href, onlyRound=null, priority='high'){
   assetBase=new URL(assetBase,document.baseURI).href;
   const chosen=onlyRound===null?[1,2,3]:[onlyRound];
   if(chosen.some(n=>![1,2,3].includes(n)))throw Error('round must be 1, 2 or 3');
-  if(!sharedAssets.has(assetBase)){
-    const common=Promise.all([
-      Promise.all(ROLES.map(r=>loadImage(path(assetBase,'avatar_'+r+'.webp')).catch(()=>null))),
-      Promise.all(['on','off'].map(s=>loadImage(path(assetBase,'music_'+s+'.webp')).catch(()=>null))),
-      fetch(path(assetBase,'alpha-bounds.json')).then(r=>r.ok?r.json():{}).catch(()=>({})),
-      (async()=>{try{const face=new FontFace('PawLocked','url("'+path(assetBase,'Nunito-Bold.ttf')+'")',{weight:'700'});document.fonts.add(await face.load());}catch{}})()
-    ]);
-    sharedAssets.set(assetBase,common);
-  }
   const rounds=[];
-  const [,[avatars,music,bounds]]=await Promise.all([
-    Promise.all(chosen.map(async n=>{
-      const [approved,blank]=await Promise.all(['approved','blank'].map(k=>loadImage(path(assetBase,'round'+n+'-'+k+'.png'))));
-      if([approved,blank].some(im=>im.naturalWidth!==W||im.naturalHeight!==H))throw Error('Approved image size mismatch.');
-      rounds[n-1]={approved,blank};
-    })),
-    sharedAssets.get(assetBase)
-  ]);
-  return {rounds,avatars:Object.fromEntries(ROLES.map((r,i)=>[r,avatars[i]])),music:{on:music[0],off:music[1]},bounds};
+  await Promise.all(chosen.map(async n=>{
+    const [approved,patch]=await Promise.all([
+      loadImage(path(assetBase,'round'+n+'-approved.webp'),priority)
+        .catch(()=>loadImage(path(assetBase,'round'+n+'-approved.png'),priority)),
+      loadImage(path(assetBase,'round'+n+'-patch.webp'),priority)
+        .then(im=>({im,atlas:true})).catch(async()=>({im:await loadImage(path(assetBase,'round'+n+'-blank.png'),priority),atlas:false}))
+    ]);
+    if(approved.naturalWidth!==W || approved.naturalHeight!==H ||
+        (patch.atlas ? (patch.im.naturalWidth!==(n===1?344:981)||patch.im.naturalHeight!==(n===1?79:191))
+                     : (patch.im.naturalWidth!==W||patch.im.naturalHeight!==H)))throw Error('Approved image size mismatch.');
+    rounds[n-1]={approved,patch};
+  }));
+  return {rounds,...commonAssets(assetBase)};
 }
-const copy=(ctx,im,[x,y,w,h])=>ctx.drawImage(im,x,y,w,h,x,y,w,h);
+/* Only the already-approved dynamic regions are copied from the compact atlas. */
+function copy(ctx,patch,[x,y,w,h]){
+  if(!patch.atlas){ctx.drawImage(patch.im,x,y,w,h,x,y,w,h);return;}
+  const [sx,sy]=y===SCORE[1]?[0,79]:[x-TIMER[0],y-TIMER[1]];
+  ctx.drawImage(patch.im,sx,sy,w,h,x,y,w,h);
+}
 function fittedText(ctx,text,x,y,maxW,size,align='left',minSize=size-7){
   text=String(text); ctx.textAlign=align;ctx.textBaseline='middle';
   let s=size; const font=()=>ctx.font=`700 ${s}px PawLocked, sans-serif`;font();
@@ -72,20 +91,20 @@ export function drawLockedTransition(ctx,assets,state,animationScale=1){
   const im=assets.rounds[r-1];
   ctx.clearRect(0,0,W,H);ctx.drawImage(im.approved,0,0,W,H);
   if(r>1){
-    copy(ctx,im.blank,SCORE);
+    copy(ctx,im.patch,SCORE);
     (state.previousRoundPlayers??[]).slice(0,4).forEach((p,i)=>drawScore(ctx,assets,p,i));
   }
   const n=state.secondsRemaining==null?NaN:Math.ceil(Number(state.secondsRemaining));
   if(state.phase==='go'){
-    copy(ctx,im.blank,TIMER);displayDigit(ctx,'GO!',1200,673,62,animationScale);
+    copy(ctx,im.patch,TIMER);displayDigit(ctx,'GO!',1200,673,62,animationScale);
   }else if(Number.isFinite(n)&&n>=1&&n<=9){
     if(n===3){/* exact reference numeral retained; timing still updates dynamically */}
     else{
-      copy(ctx,im.blank,DIGIT);
+      copy(ctx,im.patch,DIGIT);
       ctx.save();ctx.beginPath();ctx.rect(...DIGIT);ctx.clip();displayDigit(ctx,String(n),1328,671,72,animationScale);ctx.restore();
     }
   }else{
-    copy(ctx,im.blank,TIMER);displayDigit(ctx,'Get Ready!',1200,673,48);
+    copy(ctx,im.patch,TIMER);displayDigit(ctx,'Get Ready!',1200,673,48);
   }
 }
 /** Host must have a definite width and height. Canvas letterboxes; never stretches. */

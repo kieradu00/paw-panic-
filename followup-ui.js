@@ -371,14 +371,17 @@ const roundCopy = {
 }
 const transitionFallback=document.querySelector('#transition-fallback')
 const lateRule=document.querySelector('#late-rule')
-const lockedTransition = import('/transition-locked/transition-locked.mjs?r=2').catch(()=>null)
+const lockedTransition = import('/transition-locked/transition-locked.mjs?r=3').catch(()=>null)
 const warmedLockedRounds=new Map()
-function warmLockedRound(round) {
+function warmLockedRound(round,priority='high') {
   if (!round || round>3) return Promise.resolve(null)
   if (!warmedLockedRounds.has(round)) {
-    warmedLockedRounds.set(round,lockedTransition.then(async module=>module && ({
-      module, assets:await module.preloadLockedTransition('/transition-locked/assets/',round)
-    })).catch(()=>null))
+    const job=lockedTransition.then(async module=>module && ({
+      module, assets:await module.preloadLockedTransition('/transition-locked/assets/',round,priority)
+    })).catch(()=>null)
+    warmedLockedRounds.set(round,job)
+    job.then(bundle=>{if(!bundle&&warmedLockedRounds.get(round)===job)warmedLockedRounds.delete(round)})
+
   }
   return warmedLockedRounds.get(round)
 }

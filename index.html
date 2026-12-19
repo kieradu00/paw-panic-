@@ -477,33 +477,33 @@
   <div class="viewport">
     <canvas tabindex="-1" width="640" height="400" aria-label="Match arena"></canvas>
     <div class="hud">
-      <img class="ice-hud-logo" src="/assets/home/logo.png?v=3" alt="Paw Panic!">
+      <img class="ice-hud-logo" data-arena="all" data-arena-src="/assets/home/logo.png?v=3" alt="Paw Panic!">
       <div class="hud-info"><p id="challenge"></p><p id="status"></p></div>
-      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" src="/assets/ui/playtest_v3/back_to_lobby.png" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
+      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="/assets/ui/playtest_v3/back_to_lobby.png" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
     </div>
     <aside id="ice-stats" class="ice-art" aria-label="Tournament scores" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" src="/assets/hud/leaderboard_panel.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="/assets/hud/leaderboard_panel.png" alt="">
       <div id="ice-score-rows"></div>
     </aside>
-    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" src="/assets/hud/ice_title.png" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
+    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="/assets/hud/ice_title.png" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
     <div id="ice-timer" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" src="/assets/hud/timer_frame.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="/assets/hud/timer_frame.png" alt="">
       <span id="ice-clock"></span>
     </div>
     <div id="ice-round" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" src="/assets/hud/round_frame.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="/assets/hud/round_frame.png" alt="">
       <span id="ice-round-text" class="ice-hud-text"></span>
     </div>
     <aside id="ice-controls" class="ice-art" aria-label="WASD to move. Space to dash and push." hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" src="/assets/hud/controls.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="/assets/hud/controls.png" alt="">
     </aside>
-    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" src="/assets/maps/color_dance/hud/color_title.png" alt="Color Dance"></div>
+    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/color_title.png" alt="Color Dance"></div>
     <div id="color-target" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" src="/assets/maps/color_dance/hud/target_frame.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/target_frame.png" alt="">
       <span id="color-target-swatch" aria-hidden="true"></span><span id="color-target-text"></span>
     </div>
-    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" src="/assets/maps/bomb_pass/hud/title.png" alt="Bomb Pass"></div>
-    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" src="/assets/ui/playtest_v3/bomb_status_frame.png" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
+    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="/assets/maps/bomb_pass/hud/title.png" alt="Bomb Pass"></div>
+    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="/assets/ui/playtest_v3/bomb_status_frame.png" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
     <div id="color-intro" class="ice-art" hidden>Stand on the target color!<strong id="color-intro-count"></strong></div>
     <section id="round-results" hidden></section>
     <div id="late-rule" hidden></div>
@@ -563,16 +563,32 @@ const poses = {
   left: [319, 154, 671, 930, 627, 1069],
   right: [251, 124, 716, 1006, 614, 1118]
 }
+const arenaAssets = new Map()
+const requestedArenas = new Set()
+function stageImage(arena, url) {
+  const image=new Image()
+  image.fetchPriority='low'
+  image.decoding='async'
+  if(!arenaAssets.has(arena))arenaAssets.set(arena,[])
+  arenaAssets.get(arena).push([image,url])
+  return image
+}
+function warmArena(arena) {
+  if(requestedArenas.has(arena))return
+  requestedArenas.add(arena)
+  for(const key of ['all',arena]) {
+    for(const [image,url] of arenaAssets.get(key)||[]) if(!image.getAttribute('src'))image.src=url
+    for(const image of document.querySelectorAll('#game img[data-arena="'+key+'"]')){
+      if(!image.getAttribute('src'))image.src=image.dataset.arenaSrc
+    }
+  }
+}
 const sprites = Object.fromEntries([...Object.keys(poses), 'ice', 'crack'].map(face => {
-  const sprite = new Image()
-  sprite.fetchPriority = 'low'
-  sprite.src = '/assets/' + face + '.png'
+  const sprite = stageImage('all','/assets/' + face + '.png')
   return [face, sprite]
 }))
 const backdrops = Object.fromEntries(['disco', 'boom'].map(map => {
-  const image = new Image()
-  image.fetchPriority = 'low'
-  image.src = '/assets/' + map + '-stage.jpg'
+  const image = stageImage(map,'/assets/' + map + '-stage.jpg')
   return [map, image]
 }))
 const iceArt = Object.fromEntries(Object.entries({
@@ -580,9 +596,7 @@ const iceArt = Object.fromEntries(Object.entries({
   snow: 'effects/snow_puff', splash: 'effects/water_splash',
   ice: 'tiles/ice_normal', crack: 'tiles/ice_warning'
 }).map(([type, file]) => {
-  const image = new Image()
-  image.fetchPriority = 'low'
-  image.src = '/assets/maps/ice/' + file + '.png'
+  const image = stageImage('ice','/assets/maps/ice/' + file + '.png')
   return [type, image]
 }))
 const iceStats = document.querySelector('#ice-stats')
@@ -763,7 +777,7 @@ function closeSession(message = '') {
   clearInterval(session?.queueClock)
   clearTimeout(session?.resultWarmTimer)
   session?.controls?.close()
-  session?.stream.close()
+  session?.stream?.close()
   cancelAnimationFrame(frameRequest)
   frameRequest = 0
   session = null
@@ -812,23 +826,31 @@ document.querySelector('#join-room').onsubmit = event => {
   connect('friends', { action: 'join', code })
 }
 
-function connect(mode, options = {}) {
-  warmLockedRound(1)
-  warmGamePortraits()
-  for (const avatar of rosterIds) if (avatar !== 'kiko') loadHomePortrait(avatar)
+async function connect(mode, options = {}) {
   pawAudio.unlock()
   const name = nameField.value.trim()
   closeSession()
+  const current = session = { stream:null,mode }
   waiting.hidden = false
   paintWaitingLayout(mode)
-  cancel.textContent = 'Cancel'
-  lobbyStatus.textContent = mode === 'queue' ? 'Finding players…' : 'Connecting…'
-  showWaitingPlayers([{ name: name || 'You', avatar: selected }])
+  cancel.textContent='Cancel'
+  lobbyStatus.textContent='Preparing the opening artwork…'
   lockLobby(true)
   document.activeElement?.blur()
-  const params = new URLSearchParams({ ...options, name, avatar: selected })
-  const stream = new EventSource('/' + mode + '?' + params)
-  const current = session = { stream, mode }
+  const opening=warmLockedRound(1)
+  if(mode!=='friends'){
+    // Do not start a solo/queue countdown while the browser is still fetching its cover.
+    // A missing file must not prevent the player from starting a game.
+    await Promise.race([opening,new Promise(resolve=>setTimeout(resolve,6500))])
+    if(session!==current)return
+  }
+  warmArena('ice')
+  warmGamePortraits()
+  for(const avatar of rosterIds)if(avatar!=='kiko')loadHomePortrait(avatar)
+  lobbyStatus.textContent=mode==='queue'?'Finding players…':'Connecting…'
+  showWaitingPlayers([{name:name||'You',avatar:selected}])
+  const params=new URLSearchParams({...options,name,avatar:selected})
+  const stream=current.stream=new EventSource('/'+mode+'?'+params)
   stream.addEventListener('private-lobby', event => {
     if (session !== current) return
     const room = JSON.parse(event.data)
@@ -855,8 +877,7 @@ function connect(mode, options = {}) {
     current.privateRoom = null
     lobbyStatus.textContent = 'Match found!'
     openControls(current)
-    clearTimeout(current.resultWarmTimer)
-    current.resultWarmTimer=setTimeout(()=>{if(session===current)warmResultArt()},16500)
+
   })
   stream.addEventListener('refused', event => {
     if (session === current) closeSession(JSON.parse(event.data))
@@ -1503,9 +1524,7 @@ const colorProjection = makeColorProjection([[440,291],[1232,291],[1463,720],[20
 const colorTileNames = ['tile_pink','tile_cyan','tile_yellow','tile_green']
 const colorBounds = {"tile_pink": [201, 219, 1049, 1043], "tile_cyan": [204, 219, 1047, 1040], "tile_yellow": [199, 219, 1050, 1040], "tile_green": [201, 216, 1053, 1042], "safe_rim": [192, 211, 1053, 1038], "music_spark": [467, 254, 1042, 717]}
 const colorArt = Object.fromEntries(["background", "tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim", "effects/music_spark"].map(file => {
-  const img = new Image()
-  img.fetchPriority = 'low'
-  img.src = '/assets/maps/color_dance/' + file + '.png'
+  const img = stageImage('disco','/assets/maps/color_dance/' + file + '.png')
   return [file.split('/').at(-1), img]
 }))
 const colorLayer = document.createElement('canvas')
@@ -1535,8 +1554,7 @@ function drawColorQuad(image, bounds, col, row, columns, rows, gap) {
 }
 
 const v3Sprites = Object.fromEntries(['safe_marker','bomb_alert_rays','run_puff'].map(name=>{
-  const img = new Image()
-  img.src='/assets/ui/playtest_v3/'+name+'.png'
+  const img = stageImage(name==='safe_marker'?'disco':'boom','/assets/ui/playtest_v3/'+name+'.png')
   return [name,img]
 }))
 const v3Bounds = {"safe_marker": [45, 31, 1201, 1221], "bomb_alert_rays": [129, 102, 1368, 845], "run_puff": [204, 128, 1588, 760]}
@@ -1642,9 +1660,7 @@ const bombHeading = document.querySelector('#bomb-heading')
 const bombStatus = document.querySelector('#bomb-status')
 const bombText = document.querySelector('#bomb-text')
 const bombArt = Object.fromEntries(Object.entries({ background:'background', bomb:'props/bomb', pop:'effects/pop_fx', crate:'props/crate', bumper:'props/bumper' }).map(([key,path]) => {
-  const image = new Image()
-  image.fetchPriority = 'low'
-  image.src = '/assets/maps/bomb_pass/' + path + '.png'
+  const image = stageImage('boom','/assets/maps/bomb_pass/' + path + '.png')
   return [key,image]
 }))
 
@@ -1767,7 +1783,12 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
     canvas.focus({ preventScroll:true })
     keepRulesVisible(map)
     const round=tournament?.round || 1
-    setTimeout(()=>{if(session?.snapshot?.map===map)warmLockedRound(round+1)},4500)
+    setTimeout(()=>{
+      if(session?.snapshot?.map!==map)return
+      const upcoming=['ice','disco','boom'][round]
+      if(upcoming){warmLockedRound(round+1,'high');warmArena(upcoming)}
+      else warmResultArt()
+    },3500)
   }
   globalMusic.hidden = starting
   const musicParent = game.hidden ? document.body : leave.parentElement
@@ -1775,6 +1796,7 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
   if (globalMusic.parentElement !== musicParent) musicParent.append(globalMusic)
   finalScreen.hidden = !finished
   if (starting) {
+    warmArena(map)
     clearInput()
     paintTransition(map,tournament,players,tick,disco)
     return
@@ -2004,5 +2026,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=2"></script>
+<script src="/followup-ui.js?r=3"></script>
 </html>
