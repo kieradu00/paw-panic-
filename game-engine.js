@@ -132,7 +132,7 @@ function reset(room) {
   room.fighters.forEach(p => {
     const [x, y] = spawnPoints[p.slot - 1]
     Object.assign(p, { x, y, vx: 0, vy: 0, dx: 0, dy: 0, alive: true,
-      inputAt: 0, dashAt: 0, dashUntil: 0, dashRequested: false, face: 'down', eliminatedAt: null, iceImpact: null, regroupUntil: 0, regroupTile: -1, nextPush: 270+p.slot*12, recoverUntil: 0, lives: 2, protectedUntil: 0, hits: 0, held: 0, stunUntil: 0, danceFeedback: null })
+      inputAt: 0, dashAt: 0, dashUntil: 0, dashRequested: false, face: 'down', eliminatedAt: null, iceImpact: null, regroupUntil: 0, regroupTile: -1, nextPush: 270+p.slot*12, recoverUntil: 0, lives: 2, protectedUntil: 0, hits: 0, held: 0, stunUntil: 0, escapeBoostUntil: 0, danceFeedback: null })
   })
 }
 
@@ -258,9 +258,10 @@ function assignBomb(room,candidates) {
 
 function tryBombPass(room,a,b,distance) {
   const bomb=room.bomb
+  const passDist = radius * 1.8 // 28.8px: matches Boom contact distance so bodies visibly touch before tagging
   const key=a.slot+':'+b.slot
-  if (distance>radius*2+4) bomb.contacts.delete(key)
-  if (distance>radius*2 || bomb.contacts.has(key)) return
+  if (distance>passDist+4) bomb.contacts.delete(key)
+  if (distance>passDist || bomb.contacts.has(key)) return
   bomb.contacts.add(key)
   if (room.tick<bomb.lock || (a.slot!==bomb.holder && b.slot!==bomb.holder)) return
   const from = a.slot===bomb.holder?a:b, to=from===a?b:a
@@ -272,10 +273,11 @@ function tryBombPass(room,a,b,distance) {
   bomb.returnUntil=room.tick+v3.returnLock
   bomb.takenAt=room.tick
   bomb.pass={tick:room.tick,x:from.x,y:from.y}
+  from.escapeBoostUntil = room.tick + 18 // 0.6s getaway burst for the passer
   const length=Math.max(1,distance)
   const nx=(to.x-from.x)/length,ny=(to.y-from.y)/length
-  from.vx-=nx*1.3;from.vy-=ny*1.3
-  to.vx+=nx*1.3;to.vy+=ny*1.3
+  from.vx-=nx*3.5;from.vy-=ny*3.5
+  to.vx+=nx*3.5;to.vy+=ny*3.5
 }
 
 function moveToward(p, x, y, dash = false) {
@@ -460,7 +462,8 @@ function step(room) {
     }
     const stunned = room.map==='boom' && p.stunUntil>room.tick
     const pace = room.map==='boom' && p.slot===room.bomb.holder ?
-      1.14+Math.min(.06,Math.max(0,room.tick-room.bomb.takenAt-90)*.001) : 1
+      1.14+Math.min(.06,Math.max(0,room.tick-room.bomb.takenAt-90)*.001) :
+      (room.map==='boom' && p.escapeBoostUntil > room.tick ? 1.25 : 1)
     const backX=p.x, backY=p.y
     if (!stunned && push && room.tick >= p.dashAt && (!p.bot || room.tick > botDashStartTick)) {
       const [fx, fy] = faces[p.face]
@@ -485,11 +488,12 @@ function step(room) {
       const dx = b.x - a.x
       const dy = b.y - a.y
       const distance = Math.hypot(dx, dy)
+      const bodyDist = room.map === 'boom' ? radius * 1.8 : radius * 2
       if (room.map==='boom') tryBombPass(room,a,b,distance)
-      if (distance > radius * 2) continue
+      if (distance > bodyDist) continue
       const nx = distance ? dx / distance : 1
       const ny = distance ? dy / distance : 0
-      const overlap = (radius * 2 - distance) / 2
+      const overlap = (bodyDist - distance) / 2
       a.x -= nx * overlap
       a.y -= ny * overlap
       b.x += nx * overlap
