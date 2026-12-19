@@ -1837,7 +1837,7 @@ function openControls(current) {
   let socket
   try { socket = new WebSocket(endpoint) } catch { return }
   current.controls = socket
-  const deadline = setTimeout(() => { if (!current.controlsReady) socket.close() }, 4200)
+  const deadline = setTimeout(() => { if (!current.controlsReady) socket.close() }, 22000)
   socket.onopen = () => {
     if (session !== current) return socket.close()
     socket.send(JSON.stringify({ type:'bind',room:current.room,token:current.token }))
