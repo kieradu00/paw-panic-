@@ -1,216 +1,247 @@
 const followupArt = {
   "results/background": [
-    "assets/ui/followup/results/background.png",
-    1672,
-    941,
+    "assets/ui/followup/results/background.webp?v=4",
+    1280,
+    720,
     [
-      0,
-      0,
-      1672,
-      941
+      0.0,
+      0.0,
+      1280.0,
+      720.0
     ]
   ],
   "results/match_complete_title": [
-    "assets/ui/followup/results/match_complete_title.png",
-    2172,
-    724,
+    "assets/ui/followup/results/match_complete_title.webp?v=4",
+    720,
+    240,
     [
-      27,
-      75,
-      2147,
-      620
+      8.95,
+      24.86,
+      711.71,
+      205.52
     ]
   ],
   "results/standings_panel": [
-    "assets/ui/followup/results/standings_panel.png",
-    1484,
-    1060,
+    "assets/ui/followup/results/standings_panel.webp?v=4",
+    640,
+    457,
     [
-      143,
-      43,
-      1339,
-      1013
+      61.67,
+      18.54,
+      577.47,
+      436.74
     ]
   ],
   "results/winner_podium": [
-    "assets/ui/followup/results/winner_podium.png",
-    2172,
-    724,
+    "assets/ui/followup/results/winner_podium.webp?v=4",
+    720,
+    240,
     [
-      43,
-      21,
-      2129,
-      683
+      14.25,
+      6.96,
+      705.75,
+      226.41
     ]
   ],
   "room/player_card": [
-    "assets/ui/followup/room/player_card.png",
-    1024,
-    1536,
+    "assets/ui/followup/room/player_card.webp?v=4",
+    427,
+    640,
     [
-      88,
-      95,
-      931,
-      1461
+      36.7,
+      39.58,
+      388.22,
+      608.75
     ]
   ],
   "shared/button_gold": [
-    "assets/ui/followup/shared/button_gold.png",
-    2172,
-    724,
+    "assets/ui/followup/shared/button_gold.webp?v=4",
+    512,
+    171,
     [
-      74,
-      119,
-      2094,
-      620
+      17.44,
+      28.11,
+      493.61,
+      146.44
     ]
   ],
   "shared/button_purple": [
-    "assets/ui/followup/shared/button_purple.png",
-    2172,
-    724,
+    "assets/ui/followup/shared/button_purple.webp?v=4",
+    512,
+    171,
     [
-      99,
-      108,
-      2073,
-      617
-    ]
-  ],
-  "transition/panel": [
-    "assets/ui/followup/transition/panel.png",
-    1774,
-    887,
-    [
-      38,
-      63,
-      1736,
-      823
-    ]
-  ],
-  "transition/thumbnails/bomb_pass": [
-    "assets/ui/followup/transition/thumbnails/bomb_pass.jpg",
-    1600,
-    900,
-    [
-      0,
-      0,
-      1600,
-      900
-    ]
-  ],
-  "transition/thumbnails/color_dance": [
-    "assets/ui/followup/transition/thumbnails/color_dance.jpg",
-    1672,
-    941,
-    [
-      0,
-      0,
-      1672,
-      941
-    ]
-  ],
-  "transition/thumbnails/ice_panic": [
-    "assets/ui/followup/transition/thumbnails/ice_panic.jpg",
-    1672,
-    941,
-    [
-      0,
-      0,
-      1672,
-      941
+      23.34,
+      25.51,
+      488.66,
+      145.73
     ]
   ],
   "logo": [
-    "assets/home/logo.png?v=2.1",
-    1536,
-    1024,
+    "assets/home/logo.webp?v=4",
+    640,
+    427,
     [
-      112,
-      161,
-      1448,
-      858
+      46.67,
+      67.14,
+      603.33,
+      357.78
     ]
   ],
   "home-podium": [
-    "assets/home/podium.png?v=2",
-    1774,
-    887,
+    "assets/home/podium.webp?v=4",
+    640,
+    320,
     [
-      164,
-      167,
-      1609,
-      739
+      59.17,
+      60.25,
+      580.47,
+      266.61
     ]
   ],
   "kiko": [
-    "assets/home/kiko.png?v=2",
-    1312,
-    1199,
+    "assets/home/kiko.webp?v=4",
+    640,
+    585,
     [
-      206,
-      102,
-      1135,
-      1076
+      100.49,
+      49.77,
+      553.66,
+      524.99
     ]
   ],
   "capy": [
-    "assets/home/capy.png?v=2",
-    1312,
-    1199,
+    "assets/home/capy.webp?v=4",
+    640,
+    585,
     [
-      280,
-      116,
-      967,
-      1051
+      136.59,
+      56.6,
+      471.71,
+      512.79
     ]
   ],
   "pingu": [
-    "assets/home/pingu.png?v=2",
-    1199,
-    1312,
+    "assets/home/pingu.webp?v=4",
+    585,
+    640,
     [
-      202,
-      119,
-      998,
-      1180
+      98.56,
+      58.05,
+      486.93,
+      575.61
     ]
   ],
   "momo": [
-    "assets/home/momo.png?v=2",
-    1262,
-    1246,
+    "assets/home/momo.webp?v=4",
+    640,
+    632,
     [
-      256,
-      106,
-      1022,
-      1119
+      129.83,
+      53.77,
+      518.29,
+      567.58
     ]
   ],
   "ducky": [
-    "assets/home/ducky.png?v=2",
-    1263,
-    1246,
+    "assets/home/ducky.webp?v=4",
+    640,
+    631,
     [
-      179,
-      94,
-      1084,
-      1130
+      90.7,
+      47.6,
+      549.3,
+      572.26
     ]
   ],
   "shark": [
-    "assets/home/shark.png?v=2",
-    1326,
-    1187,
+    "assets/home/shark.webp?v=4",
+    640,
+    573,
     [
-      243,
-      116,
-      1101,
-      1057
+      117.29,
+      56.0,
+      531.4,
+      510.25
+    ]
+  ],
+  "back_to_lobby": [
+    "assets/ui/playtest_v3/back_to_lobby.webp?v=4",
+    480,
+    160,
+    [
+      10.61,
+      17.02,
+      466.08,
+      146.3
+    ]
+  ],
+  "music_on": [
+    "assets/ui/playtest_v3/music_on.webp?v=4",
+    256,
+    253,
+    [
+      18.24,
+      20.1,
+      232.29,
+      236.76
+    ]
+  ],
+  "music_off": [
+    "assets/ui/playtest_v3/music_off.webp?v=4",
+    256,
+    171,
+    [
+      47.0,
+      5.18,
+      206.67,
+      166.83
+    ]
+  ],
+  "bomb_status_frame": [
+    "assets/ui/playtest_v3/bomb_status_frame.webp?v=4",
+    480,
+    160,
+    [
+      10.39,
+      14.81,
+      468.95,
+      143.43
+    ]
+  ],
+  "bomb_alert_rays": [
+    "assets/ui/playtest_v3/bomb_alert_rays.webp?v=4",
+    480,
+    320,
+    [
+      40.31,
+      31.88,
+      427.5,
+      264.06
+    ]
+  ],
+  "run_puff": [
+    "assets/ui/playtest_v3/run_puff.webp?v=4",
+    480,
+    240,
+    [
+      55.2,
+      34.63,
+      429.67,
+      205.64
+    ]
+  ],
+  "safe_marker": [
+    "assets/ui/playtest_v3/safe_marker.webp?v=4",
+    256,
+    253,
+    [
+      9.12,
+      6.29,
+      243.43,
+      247.92
     ]
   ]
 }
-
-Object.assign(followupArt,{"back_to_lobby": ["assets/ui/playtest_v3/back_to_lobby.png", 2172, 724, [48, 77, 2109, 662]], "music_on": ["assets/ui/playtest_v3/music_on.png", 1263, 1246, [90, 99, 1146, 1166]], "music_off": ["assets/ui/playtest_v3/music_off.png", 1536, 1024, [282, 31, 1240, 999]], "bomb_status_frame": ["assets/ui/playtest_v3/bomb_status_frame.png", 2172, 724, [47, 67, 2122, 649]], "bomb_alert_rays": ["assets/ui/playtest_v3/bomb_alert_rays.png", 1536, 1024, [129, 102, 1368, 845]], "round_points_chip": ["assets/ui/playtest_v3/round_points_chip.png", 2172, 724, [32, 74, 2129, 658]], "next_round": ["assets/ui/playtest_v3/next_round.png", 2172, 724, [88, 87, 2082, 668]], "run_puff": ["assets/ui/playtest_v3/run_puff.png", 1774, 887, [204, 128, 1588, 760]], "safe_marker": ["assets/ui/playtest_v3/safe_marker.png", 1263, 1246, [45, 31, 1201, 1221]]})
 
 function uiBox(element, x, y, width, height) {
   Object.assign(element.style, {
@@ -262,13 +293,13 @@ const waitingStage = document.querySelector('#waiting-stage')
 const warmedResultArt = new Map()
 function warmResultArt() {
   for (const path of [
-    '/assets/ui/followup/results/background.png',
-    '/assets/ui/followup/results/match_complete_title.png',
-    '/assets/ui/followup/results/standings_panel.png',
-    '/assets/ui/followup/results/winner_podium.png',
-    '/assets/ui/followup/shared/button_gold.png',
-    '/assets/ui/followup/shared/button_purple.png',
-    '/assets/hud/leader_row.png'
+    '/assets/ui/followup/results/background.webp?v=4',
+    '/assets/ui/followup/results/match_complete_title.webp?v=4',
+    '/assets/ui/followup/results/standings_panel.webp?v=4',
+    '/assets/ui/followup/results/winner_podium.webp?v=4',
+    '/assets/ui/followup/shared/button_gold.webp?v=4',
+    '/assets/ui/followup/shared/button_purple.webp?v=4',
+    '/assets/hud/leader_row.webp?v=4'
   ]) {
     if (warmedResultArt.has(path)) continue
     const image = new Image()
@@ -334,7 +365,7 @@ function paintFinal(tournament, players, slot) {
     const center = 270 + [ .307,.484,.66,.835 ][index]*505
     if (leader && index===0) {
       const row = new Image()
-      row.src='/assets/hud/leader_row.png'
+      row.src='/assets/hud/leader_row.webp?v=4'
       row.alt=''
       row.className='followup-art full-standings-row'
       const paintLeader = () => {
@@ -346,10 +377,10 @@ function paintFinal(tournament, players, slot) {
     }
     const avatar = new Image()
     avatar.className='followup-art'
-    avatar.src='/assets/home/avatar_'+(player.avatar||'kiko')+'.png?v=2'
+    avatar.src='/assets/home/avatar_'+(player.avatar||'kiko')+'.webp?v=4'
     avatar.alt=''
     const badge = new Image()
-    badge.src='/assets/hud/rank_badge.png'
+    badge.src='/assets/hud/rank_badge.webp?v=4'
     badge.className='followup-art'
     badge.alt=''
     badge.style.filter=['hue-rotate(155deg) saturate(1.4) brightness(1.25)','grayscale(1)','hue-rotate(105deg)',''][rank(player)-1]

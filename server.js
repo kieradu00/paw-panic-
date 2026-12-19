@@ -2,77 +2,60 @@ const iceGrid = require('./ice-grid')
 const http = require('node:http')
 const { WebSocketServer } = require('./vendor/ws')
 const { randomUUID } = require('node:crypto')
-const { readFileSync, readdirSync } = require('node:fs')
+const { readFileSync, readdirSync, statSync } = require('node:fs')
+const { createHash } = require('node:crypto')
+const nodePath = require('node:path')
 
-const lockedFiles = new Map(['transition-locked.mjs',
-  ...readdirSync(__dirname + '/transition-locked/assets').map(name=>'assets/'+name)
-].map(name=>['/transition-locked/'+name,readFileSync(__dirname+'/transition-locked/'+name)]))
-const lockedTypes = {mjs:'text/javascript',png:'image/png',webp:'image/webp',json:'application/json',ttf:'font/ttf',txt:'text/plain'}
+const mimeTypes = {
+  webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  mp3: 'audio/mpeg', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8',
+  json: 'application/json; charset=utf-8', ttf: 'font/ttf', txt: 'text/plain; charset=utf-8',
+  html: 'text/html; charset=utf-8'
+}
 
-const page = readFileSync(__dirname + '/index.html')
-const sprites = new Map(['up', 'down', 'left', 'right', 'ice', 'crack'].map(face =>
-  ['/assets/' + face + '.png', readFileSync(__dirname + '/assets/' + face + '.png')]))
-const iceAssets = ['background', 'effects/ice_shards', 'effects/snow_puff', 'effects/water_splash', 'tiles/ice_normal', 'tiles/ice_warning']
-for (const name of iceAssets) {
-  const path = '/assets/maps/ice/' + name + '.png'
-  sprites.set(path, readFileSync(__dirname + path))
+function makeEntry(data, type) {
+  const etag = '"' + createHash('sha1').update(data).digest('hex').slice(0, 16) + '"'
+  return { data, type, etag }
 }
-for (const name of ['ice_title', 'controls', 'timer_frame', 'round_frame', 'leaderboard_panel', 'leader_row', 'rank_badge']) {
-  const path = '/assets/hud/' + name + '.png'
-  sprites.set(path, readFileSync(__dirname + path))
+
+const staticAssets = new Map()
+function loadDir(dir, prefix) {
+  for (const name of readdirSync(dir)) {
+    const full = nodePath.join(dir, name)
+    const st = statSync(full)
+    if (st.isDirectory()) {
+      loadDir(full, prefix + name + '/')
+      continue
+    }
+    const ext = name.split('.').pop().toLowerCase()
+    const type = mimeTypes[ext]
+    if (!type) continue
+    staticAssets.set(prefix + name, makeEntry(readFileSync(full), type))
+  }
 }
-for (const name of ["background", "tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim", "effects/music_spark", "hud/color_title", "hud/target_frame"]) {
-  const path = '/assets/maps/color_dance/' + name + '.png'
-  sprites.set(path, readFileSync(__dirname + path))
-}
-for (const name of ['background', 'props/bomb', 'props/crate', 'props/bumper', 'effects/pop_fx', 'hud/title']) {
-  const path = '/assets/maps/bomb_pass/' + name + '.png'
-  sprites.set(path, readFileSync(__dirname + path))
-}
-const followupFiles = ["assets/ui/followup/results/background.png", "assets/ui/followup/results/match_complete_title.png", "assets/ui/followup/results/standings_panel.png", "assets/ui/followup/results/winner_podium.png", "assets/ui/followup/room/player_card.png", "assets/ui/followup/shared/button_gold.png", "assets/ui/followup/shared/button_purple.png", "assets/ui/followup/transition/panel.png", "assets/ui/followup/transition/thumbnails/bomb_pass.jpg", "assets/ui/followup/transition/thumbnails/color_dance.jpg", "assets/ui/followup/transition/thumbnails/ice_panic.jpg"]
-const followupArt = new Map(followupFiles.map(path => ['/' + path, readFileSync(__dirname + '/' + path)]))
-const musicFiles = new Map(['home','ice','disco','boom'].map(name => {
-  const path = '/assets/music/' + name + '.mp3'
-  return [path, readFileSync(__dirname + path)]
-}))
-const colorFloor = readFileSync(__dirname + '/assets/maps/color_dance/floor-atlas.webp')
-const gameAudioScript = readFileSync(__dirname + '/game-audio.js')
-const followupScript = readFileSync(__dirname + '/followup-ui.js')
-for (const name of ['next_round','bomb_alert_rays','run_puff','round_points_chip','music_on','music_off','back_to_lobby','bomb_status_frame','safe_marker']) {
-  const path = '/assets/ui/playtest_v3/' + name + '.png'
-  sprites.set(path, readFileSync(__dirname + path))
-}
+
+loadDir(nodePath.join(__dirname, 'assets'), '/assets/')
+loadDir(nodePath.join(__dirname, 'transition-locked'), '/transition-locked/')
+staticAssets.set('/game-audio.js', makeEntry(readFileSync(__dirname + '/game-audio.js'), mimeTypes.js))
+staticAssets.set('/followup-ui.js', makeEntry(readFileSync(__dirname + '/followup-ui.js'), mimeTypes.js))
+const pageEntry = makeEntry(readFileSync(__dirname + '/index.html'), mimeTypes.html)
 const v3 = { intro:240, countdown:105, go:15, iceGrace:120, firstCrack:270,
   discoFirst:240, discoNext:180, feedback:21, bombDuration:300, bombs:4, transfer:24, returnLock:54 }
-const backdrops = new Map(['disco', 'boom'].map(map => {
-  const file = '/assets/' + map + '-stage.jpg'
-  return [file, readFileSync(__dirname + file)]
-}))
 const avatars = ['kiko', 'capy', 'pingu', 'momo', 'ducky', 'shark']
-const homeFiles = [...avatars, ...avatars.map(avatar => 'avatar_' + avatar), 'background', 'logo',
-  'quick_match', 'friends', 'solo', 'settings', 'how_to_play', 'selected_frame',
-  'arrow_left', 'arrow_right', 'podium', 'top_button_bg', 'icon_book', 'icon_settings']
-for (const name of homeFiles) {
-  const file = '/assets/home/' + name + '.png'
-  sprites.set(file, readFileSync(__dirname + file))
+
+function sendAsset(req, res, entry, cacheControl) {
+  if (req.headers['if-none-match'] === entry.etag) {
+    res.writeHead(304, { ETag: entry.etag, 'Cache-Control': cacheControl }).end()
+    return
+  }
+  res.writeHead(200, {
+    'Content-Type': entry.type,
+    'Content-Length': entry.data.length,
+    'Cache-Control': cacheControl,
+    ETag: entry.etag
+  }).end(entry.data)
 }
-const cleanedHomeFiles = ['kiko', 'capy', 'pingu', 'momo', 'ducky', 'shark', 'podium', 'settings',
-  'selected_frame', 'arrow_right', ...avatars.map(avatar => 'avatar_' + avatar), 'choose_character']
-for (const name of cleanedHomeFiles) {
-  const file = '/assets/home/clean/' + name + '.png'
-  sprites.set(file, readFileSync(__dirname + file))
-}
-// Retain original PNGs for clients that do not advertise WebP.
-const homeWebp = new Map(Object.entries(require('./assets/home/webp-variants.json')).map(
-  ([png, webp]) => ['/' + png, readFileSync(__dirname + '/' + webp)]
-))
-function acceptsWebp(header = '') {
-  return header.split(',').some(value => {
-    const [type, ...params] = value.trim().toLowerCase().split(';')
-    const quality = params.map(param => param.trim()).find(param => param.startsWith('q='))
-    return type.trim() === 'image/webp' && (!quality || Number(quality.slice(2)) > 0)
-  })
-}
+
 const privateLobbies = new Map()
 const rooms = new Map()
 const queue = []
@@ -704,8 +687,10 @@ setInterval(() => {
       room.tick = -v3.intro
     }
     step(room)
+    const round1 = n => Math.round(n * 10) / 10
     const players = room.fighters.map(({ slot, name, avatar, x, y, alive, bot, face, dashUntil, dashAt, iceImpact, lives, hits, danceFeedback }) => ({
-      slot, name: name || 'AI ' + slot, avatar, x, y, alive, bot, face, lives, hits, danceFeedback,
+      slot, name: name || 'AI ' + slot, avatar, x: round1(x), y: round1(y), alive, bot, face, lives, hits,
+      danceFeedback: danceFeedback && danceFeedback.until > room.tick ? danceFeedback : undefined,
       iceImpact: room.map === 'ice' && iceImpact && room.tick - iceImpact.tick <= 8 ? iceImpact : undefined,
       dashing: dashUntil > room.tick, dashReadyFlash: dashAt > 0 && room.tick >= dashAt && room.tick < dashAt + 6
     }))
@@ -718,22 +703,43 @@ setInterval(() => {
     } : null
     room.stateVersion=(room.stateVersion||0)+1
     room.impacts = room.impacts.filter(impact=>room.stateVersion-impact.version<15)
-    const snapshot = JSON.stringify({ version:room.stateVersion,impacts:room.impacts.length?room.impacts:undefined,tournament, map: room.map, disco: room.disco, bomb: room.bomb, players, winner: room.winner, hit: room.hit, floor, radius, tileSize, columns,
+    const configKey = room.map + ':' + room.round
+    const baseState = {
+      version: room.stateVersion,
+      impacts: room.impacts.length ? room.impacts : undefined,
+      tournament, map: room.map,
+      disco: room.map === 'disco' ? room.disco : undefined,
+      bomb: room.map === 'boom' ? room.bomb : undefined,
+      players, winner: room.winner, hit: room.hit,
+      tiles: room.tiles.map(t => t.state), tick: room.tick, humans: room.players.length
+    }
+    const fullState = {
+      ...baseState, floor, radius, tileSize, columns,
       bombObstacles: room.map === 'boom' ? bombObstacles : undefined,
-      iceGrid: room.map === 'ice' ? { radius: iceGrid.radius, centers: iceGrid.centers } : undefined,
-      tiles: room.tiles.map(t => t.state), tick: room.tick, humans: room.players.length })
+      iceGrid: room.map === 'ice' ? { radius: iceGrid.radius, centers: iceGrid.centers } : undefined
+    }
+    const snapshot = JSON.stringify(baseState)
+    const fullSnapshot = JSON.stringify(fullState)
     room.hit = Math.max(0, room.hit - 1)
-    const packet='{"type":"snapshot","state":'+snapshot+'}'
+    const packet = '{"type":"snapshot","state":' + snapshot + '}'
+    const fullPacket = '{"type":"snapshot","state":' + fullSnapshot + '}'
     for (const p of [...room.players]) {
-      const ws=p.controlSocket
-      const onSocket=ws?.snapshots && ws.readyState===1 && ws.bufferedAmount<6500
-      if(onSocket && room.stateVersion%2===0) ws.send(packet)
-      // Keep EventSource alive as a fallback but don't send duplicate full-rate state.
-      if(onSocket && room.stateVersion%6!==0) continue
+      const ws = p.controlSocket
+      const onSocket = ws?.snapshots && ws.readyState === 1 && ws.bufferedAmount < 6500
+      if (onSocket) {
+        if (room.stateVersion % 2 === 0 || ws.sentConfigKey !== configKey) {
+          ws.send(ws.sentConfigKey === configKey ? packet : fullPacket)
+          ws.sentConfigKey = configKey
+        }
+        // Keep the SSE fallback open with a tiny comment ping instead of duplicate snapshots.
+        if (room.stateVersion % 150 === 0 && p.stream.writableLength < 4096) p.stream.write(': ping\n\n')
+        continue
+      }
       if (p.stream.writableLength > 16384) {
         p.stream.destroy()
       } else {
-        p.stream.write('data: ' + snapshot + '\n\n')
+        p.stream.write('data: ' + (p.sentConfigKey === configKey ? snapshot : fullSnapshot) + '\n\n')
+        p.sentConfigKey = configKey
       }
     }
   }
@@ -759,44 +765,19 @@ function applyInput(room, player, dx, dy, seq, dashId, dash) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
   if (req.method === 'GET' && url.pathname === '/') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page)
-    return
+    return sendAsset(req, res, pageEntry, 'no-cache')
   }
-  if (req.method === 'GET' && musicFiles.has(url.pathname)) {
-    return res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=3600' })
-      .end(musicFiles.get(url.pathname))
-  }
-  if (req.method === 'GET' && url.pathname === '/assets/maps/color_dance/floor-atlas.webp') {
-    return res.writeHead(200,{'Content-Type':'image/webp','Content-Length':colorFloor.length,
-      'Cache-Control':'public, max-age=86400'}).end(colorFloor)
-  }
-  if (req.method === 'GET' && url.pathname === '/game-audio.js') {
-    return res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(gameAudioScript)
-  }
-  if (req.method === 'GET' && lockedFiles.has(url.pathname)) {
-    return res.writeHead(200,{'Content-Type':lockedTypes[url.pathname.split('.').pop()], 'Cache-Control':'public, max-age=3600'}).end(lockedFiles.get(url.pathname))
-  }
-  if (req.method === 'GET' && url.pathname === '/followup-ui.js') {
-    return res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(followupScript)
-  }
-  if (req.method === 'GET' && followupArt.has(url.pathname)) {
-    const mime = url.pathname.endsWith('.jpg') ? 'image/jpeg' : 'image/png'
-    return res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=3600' }).end(followupArt.get(url.pathname))
-  }
-  if (req.method === 'GET' && backdrops.has(url.pathname)) {
-    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' })
-      .end(backdrops.get(url.pathname))
-    return
-  }
-  if (req.method === 'GET' && sprites.has(url.pathname)) {
-    const alternative = homeWebp.get(url.pathname)
-    const webp = alternative && acceptsWebp(req.headers.accept)
-    const data = webp ? alternative : sprites.get(url.pathname)
-    const headers = { 'Content-Type': webp ? 'image/webp' : 'image/png',
-      'Cache-Control': 'public, max-age=3600', 'Content-Length': data.length }
-    if (alternative) headers.Vary = 'Accept'
-    res.writeHead(200, headers).end(data)
-    return
+  if (req.method === 'GET') {
+    let entry = staticAssets.get(url.pathname)
+    if (!entry && url.pathname.endsWith('.png')) {
+      entry = staticAssets.get(url.pathname.slice(0, -4) + '.webp')
+    }
+    if (entry) {
+      const versioned = url.searchParams.has('v') || url.searchParams.has('r') ||
+        url.pathname.startsWith('/transition-locked/assets/') || url.pathname.startsWith('/assets/music/')
+      const cache = versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
+      return sendAsset(req, res, entry, cache)
+    }
   }
   if (req.method === 'GET' && url.pathname === '/health') {
     res.end('ok')

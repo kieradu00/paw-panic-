@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paw Panic! · Three-Round Party Match</title>
-<link rel="preload" as="image" href="/assets/home/background.png?v=3" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/home/background.webp?v=4" fetchpriority="high">
 <style>
   * { box-sizing: border-box }
   body { margin: 0; background: #101d2a; color: #eef7ff; font: 16px system-ui }
@@ -48,7 +48,7 @@
     background:#92658b linear-gradient(160deg,#66449a,#a46195 60%,#df8e8c) center / cover;
     display:grid; place-items:center;
   }
-  #lobby[data-home-background] { background-image:url('/assets/home/background.png?v=3') }
+  #lobby[data-home-background] { background-image:url('/assets/home/background.webp?v=4') }
   .home-layout img[data-home-decode]:not([data-home-ready]) { visibility:hidden }
   .home-mode-label { position:absolute; inset:4% 0; display:grid; place-items:center;
     border:2px solid #fff0ad; border-radius:1em; box-shadow:0 3px 0 #24153299;
@@ -256,15 +256,15 @@
     display:grid; place-items:center; translate:none; border-radius:0; overflow:clip;
     background:#31204e center/cover no-repeat;
   }
-  #final-screen { background-image:url('/assets/ui/followup/results/background.png') }
-  .waiting.followup-screen { background-image:url('/assets/home/background.png?v=3') }
+  #final-screen { background-image:url('/assets/ui/followup/results/background.webp?v=4') }
+  .waiting.followup-screen { background-image:url('/assets/home/background.webp?v=4') }
   .followup-stage { width:min(100vw,177.77svh); aspect-ratio:16/9; position:relative; container-type:inline-size }
   .followup-stage .followup-art { position:absolute; display:block; max-width:none; object-fit:contain; pointer-events:none }
   .followup-text,.followup-button { position:absolute; display:grid; place-items:center; padding:0 .4em; text-align:center;
     font:800 clamp(7px,1.7cqw,29px)/1.1 'Arial Rounded MT Bold',system-ui,sans-serif;
     color:#fff5ff; overflow:hidden; }
   .followup-title { font-size:clamp(9px,2.4cqw,39px); text-shadow:0 2px #402653 }
-  .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.png') center/106% auto no-repeat }
+  .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.webp?v=4') center/106% auto no-repeat }
   #final-screen .result-title-fallback { font-size:clamp(14px,4cqw,64px); color:#fff0c4; text-shadow:0 2px #36204e; }
   #final-screen .result-panel-fallback { position:absolute; border-radius:2cqw; background:#492f67; border:2px solid #c29ae4; }
   #final-screen .result-podium-fallback { position:absolute; border-radius:2cqw; background:linear-gradient(180deg,#76558d,#48305f); border:2px solid #bd93db; }
@@ -277,8 +277,8 @@
   .followup-points { justify-items:end; font-variant-numeric:tabular-nums }
   .followup-placement { text-shadow:0 2px 3px #201137; }
   .followup-small { font-size:clamp(6px,1cqw,17px) }
-  .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.png') center/109% auto no-repeat; }
-  .followup-count,#start-room,#play-again { background-image:url('/assets/ui/followup/shared/button_gold.png'); color:#48264a; }
+  .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=4') center/109% auto no-repeat; }
+  .followup-count,#start-room,#play-again { background-image:url('/assets/ui/followup/shared/button_gold.webp?v=4'); color:#48264a; }
   .followup-button { border:0; border-radius:2em; cursor:pointer; }
   .followup-button:enabled:hover { filter:brightness(1.13) }
   .followup-button:focus-visible { outline:2px solid #fff4ad }
@@ -307,7 +307,7 @@
   #bomb-status #bomb-text { position:absolute; left:26%; right:6%; top:13%; height:74%; display:grid; place-items:center;
     text-align:center; white-space:pre-line; overflow:hidden; font:850 clamp(8px,1.35vw,25px)/1.15 system-ui; }
   .color-view #ice-timer { left:50% }
-  .v3-return { background-image:url('/assets/ui/playtest_v3/back_to_lobby.png') !important; color:transparent !important; }
+  .v3-return { background-image:url('/assets/ui/playtest_v3/back_to_lobby.webp?v=4') !important; color:transparent !important; }
   :is(.ice-view,.color-view,.bomb-view) #leave .ice-button-art { left:50%; top:50%; width:105.4%; translate:-49.65% -51.04%; }
   :is(.ice-view,.color-view,.bomb-view) #leave span { opacity:0; }
   #ice-stats .ice-score-row { grid-template-columns:1.35em 1.8em minmax(0,1fr) 2em; }
@@ -324,7 +324,7 @@
   .arena-actions #global-music img { width:var(--music-width); max-width:none; height:auto;
     position:absolute; left:var(--music-x); top:var(--music-y); }
   #global-music { --music-width:119.6%; --music-x:-8.5%; --music-y:-9.3%; }
-  #global-music:has(img[src$="music_off.png"]) {
+  #global-music:has(img[src*="music_off"]) {
     --music-width:160.3%; --music-x:-29.4%; --music-y:-2.7%;
   }
   .ice-score-row[data-leader] { overflow:hidden; border-radius:.6em; }
@@ -344,7 +344,7 @@
     top:calc(50% + min(42.89svh,24.13vw)); bottom:auto; translate:0 -50%;
   }
   #outcome-stage #play-again,#outcome-stage #return {
-    background:#ffdc8d url('/assets/ui/followup/shared/button_gold.png') center/109% auto no-repeat;
+    background:#ffdc8d url('/assets/ui/followup/shared/button_gold.webp?v=4') center/109% auto no-repeat;
     color:#48264a; font-size:clamp(9px,1.85cqw,31px);
   }
   .followup-stage .transition-thumbnail { border-radius:24px; box-shadow:0 0 0 5px #fff3dc,0 6px 15px #47294f88; }
@@ -372,8 +372,8 @@
   dialog h2,dialog h3 {text-align:center;margin:0 0 12px}
   dialog .dialog-close {position:absolute;right:13px;top:11px;margin:0}
   .dialog-close button {border-radius:50%;width:32px;height:32px;padding:0;background:#7846ac;color:#fff;font-size:23px}
-  .dialog-action {min-height:48px;color:white;background:transparent url('/assets/ui/followup/shared/button_purple.png') center/100% 100% no-repeat}
-  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('/assets/ui/followup/shared/button_gold.png');background-size:contain}
+  .dialog-action {min-height:48px;color:white;background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=4') center/100% 100% no-repeat}
+  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('/assets/ui/followup/shared/button_gold.webp?v=4');background-size:contain}
   .dialog-divider {display:flex;align-items:center;gap:12px;margin:10px 0}
   .dialog-divider::before,.dialog-divider::after {content:"";flex:1;height:1px;background:#d6b7e9}
   #join-room {display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px}
@@ -419,27 +419,27 @@
 <main>
 <section id="lobby">
   <form class="home-layout">
-    <div class="home-logo"><img data-home-decode fetchpriority="high" src="/assets/home/logo.png?v=3" alt="Paw Panic!"></div>
+    <div class="home-logo"><img data-home-decode fetchpriority="high" src="/assets/home/logo.webp?v=4" alt="Paw Panic!"></div>
     <div class="utilities">
       <button class="art-button utility-button" type="button" data-dialog="help">
-        <img src="/assets/home/top_button_bg.png?v=3" data-art="top_button_bg" data-home-decode alt="">
-        <span class="utility-icon book"><img data-home-decode src="/assets/home/icon_book.png?v=3" alt=""></span>
+        <img src="/assets/home/top_button_bg.webp?v=4" data-art="top_button_bg" data-home-decode alt="">
+        <span class="utility-icon book"><img data-home-decode src="/assets/home/icon_book.webp?v=4" alt=""></span>
         <span>How to Play</span>
       </button>
       <span id="home-music"></span>
     </div>
     <div class="showcase">
-      <img class="pedestal" data-home-decode src="/assets/home/podium.png?v=3" alt="">
-        <img class="hero" data-home-decode fetchpriority="high" src="/assets/home/kiko.png?v=3" alt="Kiko">
+      <img class="pedestal" data-home-decode src="/assets/home/podium.webp?v=4" alt="">
+        <img class="hero" data-home-decode fetchpriority="high" src="/assets/home/kiko.webp?v=4" alt="Kiko">
     </div>
-    <img class="choose-guide" data-home-decode src="/assets/home/clean/choose_character.png" alt="Choose your character">
+    <img class="choose-guide" data-home-decode src="/assets/home/clean/choose_character.webp?v=4" alt="Choose your character">
     <label class="nickname" for="name">Nickname
       <input id="name" maxlength="16" placeholder="Your nickname" autocomplete="nickname">
     </label>
     <div class="home-modes">
-      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="/assets/home/quick_match.png?v=3" alt="" data-art="quick_match" data-home-decode fetchpriority="high"><span class="home-mode-label gold" aria-hidden="true">Quick Match</span></button>
-      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="/assets/home/friends.png?v=3" alt="" data-art="friends" data-home-decode fetchpriority="high"><span class="home-mode-label" aria-hidden="true">Play with Friends</span></button>
-      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="/assets/home/solo.png?v=3" alt="" data-art="solo" data-home-decode fetchpriority="high"><span class="home-mode-label blue" aria-hidden="true">Solo Challenge</span></button>
+      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="/assets/home/quick_match.webp?v=4" alt="" data-art="quick_match" data-home-decode fetchpriority="high"><span class="home-mode-label gold" aria-hidden="true">Quick Match</span></button>
+      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="/assets/home/friends.webp?v=4" alt="" data-art="friends" data-home-decode fetchpriority="high"><span class="home-mode-label" aria-hidden="true">Play with Friends</span></button>
+      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="/assets/home/solo.webp?v=4" alt="" data-art="solo" data-home-decode fetchpriority="high"><span class="home-mode-label blue" aria-hidden="true">Solo Challenge</span></button>
     </div>
     <div class="picker" aria-label="Choose your character"></div>
 
@@ -448,11 +448,11 @@
 <dialog id="help" aria-labelledby="help-title">
   <form method="dialog" class="dialog-close"><button aria-label="Close">×</button></form>
   <h2 id="help-title">How to Play</h2>
-  <div class="help-controls"><img loading="lazy" src="/assets/hud/controls.png" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
+  <div class="help-controls"><img loading="lazy" src="/assets/hud/controls.webp?v=4" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
   <div class="help-maps">
-    <article><img loading="lazy" src="/assets/maps/ice/tiles/ice_normal.png" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
-    <article><img loading="lazy" src="/assets/maps/color_dance/tiles/tile_pink.png" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
-    <article><img loading="lazy" src="/assets/maps/bomb_pass/props/bomb.png" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
+    <article><img loading="lazy" src="/assets/maps/ice/tiles/ice_normal.webp?v=4" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
+    <article><img loading="lazy" src="/assets/maps/color_dance/tiles/tile_pink.webp?v=4" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
+    <article><img loading="lazy" src="/assets/maps/bomb_pass/props/bomb.webp?v=4" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
   </div>
   <details><summary>Music Credits</summary>
     <p>Music excerpts by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>.
@@ -480,33 +480,33 @@
   <div class="viewport">
     <canvas tabindex="-1" width="640" height="400" aria-label="Match arena"></canvas>
     <div class="hud">
-      <img class="ice-hud-logo" data-arena="all" data-arena-src="/assets/home/logo.png?v=3" alt="Paw Panic!">
+      <img class="ice-hud-logo" data-arena="all" data-arena-src="/assets/home/logo.webp?v=4" alt="Paw Panic!">
       <div class="hud-info"><p id="challenge"></p><p id="status"></p></div>
-      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="/assets/ui/playtest_v3/back_to_lobby.png" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
+      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="/assets/ui/playtest_v3/back_to_lobby.webp?v=4" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
     </div>
     <aside id="ice-stats" class="ice-art" aria-label="Tournament scores" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="/assets/hud/leaderboard_panel.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="/assets/hud/leaderboard_panel.webp?v=4" alt="">
       <div id="ice-score-rows"></div>
     </aside>
-    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="/assets/hud/ice_title.png" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
+    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="/assets/hud/ice_title.webp?v=4" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
     <div id="ice-timer" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="/assets/hud/timer_frame.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="/assets/hud/timer_frame.webp?v=4" alt="">
       <span id="ice-clock"></span>
     </div>
     <div id="ice-round" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="/assets/hud/round_frame.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="/assets/hud/round_frame.webp?v=4" alt="">
       <span id="ice-round-text" class="ice-hud-text"></span>
     </div>
     <aside id="ice-controls" class="ice-art" aria-label="WASD to move. Space to dash and push." hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="/assets/hud/controls.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="/assets/hud/controls.webp?v=4" alt="">
     </aside>
-    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/color_title.png" alt="Color Dance"></div>
+    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/color_title.webp?v=4" alt="Color Dance"></div>
     <div id="color-target" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/target_frame.png" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/target_frame.webp?v=4" alt="">
       <span id="color-target-swatch" aria-hidden="true"></span><span id="color-target-text"></span>
     </div>
-    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="/assets/maps/bomb_pass/hud/title.png" alt="Bomb Pass"></div>
-    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="/assets/ui/playtest_v3/bomb_status_frame.png" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
+    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="/assets/maps/bomb_pass/hud/title.webp?v=4" alt="Bomb Pass"></div>
+    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="/assets/ui/playtest_v3/bomb_status_frame.webp?v=4" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
     <div id="color-intro" class="ice-art" hidden>Stand on the target color!<strong id="color-intro-count"></strong></div>
     <section id="round-results" hidden></section>
     <div id="late-rule" hidden></div>
@@ -520,7 +520,7 @@
 </div></section>
 <section class="waiting followup-screen" hidden>
   <div id="waiting-stage" class="followup-stage">
-    <img class="waiting-logo" src="/assets/home/logo.png?v=3" alt="Paw Panic!">
+    <img class="waiting-logo" src="/assets/home/logo.webp?v=4" alt="Paw Panic!">
     <h2 id="waiting-title">Quick Match</h2>
     <p id="lobby-status" role="status"></p>
     <button type="button" id="continue-without-art" hidden>Continue without opening art</button>
@@ -536,8 +536,8 @@
   </div>
 </section>
 </main>
-<button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.png" alt=""></button>
-<script src="/game-audio.js?r=3"></script>
+<button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.webp?v=4" alt=""></button>
+<script src="/game-audio.js?r=4"></script>
 <script>
 const form = document.querySelector('.home-layout')
 const nameField = document.querySelector('#name')
@@ -563,10 +563,10 @@ const palette = [
   { name: 'Green', shape: '■', color: '#16775f' }
 ]
 const poses = {
-  down: [197, 222, 764, 843, 628, 1058],
-  up: [300, 189, 656, 909, 625, 1090],
-  left: [319, 154, 671, 930, 627, 1069],
-  right: [251, 124, 716, 1006, 614, 1118]
+  down: [80.43, 90.64, 311.94, 344.19, 256.41, 431.97],
+  up: [122.49, 77.17, 267.84, 371.14, 255.18, 445.04],
+  left: [130.25, 62.88, 273.96, 379.71, 256.0, 436.47],
+  right: [102.48, 50.63, 292.34, 410.74, 250.69, 456.47]
 }
 const arenaAssets = new Map()
 const requestedArenas = new Set()
@@ -588,8 +588,8 @@ function warmArena(arena) {
     }
   }
 }
-const sprites = Object.fromEntries([...Object.keys(poses), 'ice', 'crack'].map(face => {
-  const sprite = stageImage('all','/assets/' + face + '.png')
+const sprites = Object.fromEntries(Object.keys(poses).map(face => {
+  const sprite = stageImage('all','/assets/' + face + '.webp?v=4')
   return [face, sprite]
 }))
 const iceArt = Object.fromEntries(Object.entries({
@@ -597,7 +597,7 @@ const iceArt = Object.fromEntries(Object.entries({
   snow: 'effects/snow_puff', splash: 'effects/water_splash',
   ice: 'tiles/ice_normal', crack: 'tiles/ice_warning'
 }).map(([type, file]) => {
-  const image = stageImage('ice','/assets/maps/ice/' + file + '.png')
+  const image = stageImage('ice','/assets/maps/ice/' + file + '.webp?v=4')
   return [type, image]
 }))
 const iceStats = document.querySelector('#ice-stats')
@@ -630,11 +630,7 @@ const rosterIds = Object.keys(roster)
 const portraits = {}
 function warmGamePortraits() {
   for (const avatar of rosterIds) {
-    if (portraits[avatar]) continue
-    const image = new Image()
-    image.fetchPriority = 'low'
-    image.src = '/assets/home/clean/' + avatar + '.png'
-    portraits[avatar] = image
+    portraits[avatar] = loadHomePortrait(avatar)
   }
 }
 const picker = document.querySelector('.picker')
@@ -655,21 +651,21 @@ const homePortraits = new Map()
 function loadHomePortrait(avatar) {
   if (homePortraits.has(avatar)) return homePortraits.get(avatar)
   const image = new Image()
-  image.src = '/assets/home/' + avatar + '.png?v=3'
+  image.src = '/assets/home/' + avatar + '.webp?v=4'
   homePortraits.set(avatar, image)
   image.addEventListener('error', () => homePortraits.delete(avatar), { once:true })
   return image
 }
 
-picker.innerHTML = [`<button type="button" class="art-button" data-step="-1" aria-label="Previous character"><img src="/assets/home/arrow_left.png?v=3" data-art="arrow_left" data-home-decode fetchpriority="low" alt=""></button>`,
+picker.innerHTML = [`<button type="button" class="art-button" data-step="-1" aria-label="Previous character"><img src="/assets/home/arrow_left.webp?v=4" data-art="arrow_left" data-home-decode fetchpriority="low" alt=""></button>`,
   ...rosterIds.map(avatar => `<button type="button" class="art-button avatar" data-avatar="${avatar}" aria-label="${roster[avatar]}" aria-pressed="false">
-    <img src="/assets/home/avatar_${avatar}.png?v=3" data-art="avatar_${avatar}" data-home-decode fetchpriority="low" alt=""><img class="selection" src="/assets/home/selected_frame.png?v=3" data-art="selected_frame" data-home-decode fetchpriority="low" alt="" hidden><span>${roster[avatar]}</span>
+    <img src="/assets/home/avatar_${avatar}.webp?v=4" data-art="avatar_${avatar}" data-home-decode fetchpriority="low" alt=""><img class="selection" src="/assets/home/selected_frame.webp?v=4" data-art="selected_frame" data-home-decode fetchpriority="low" alt="" hidden><span>${roster[avatar]}</span>
   </button>`),
-  `<button type="button" class="art-button" data-step="1" aria-label="Next character"><img src="/assets/home/arrow_right.png?v=3" data-art="arrow_right" data-home-decode fetchpriority="low" alt=""></button>`
+  `<button type="button" class="art-button" data-step="1" aria-label="Next character"><img src="/assets/home/arrow_right.webp?v=4" data-art="arrow_right" data-home-decode fetchpriority="low" alt=""></button>`
 ].join('')
 
 function placeAvatar(avatar) {
-  const path = '/assets/home/' + avatar + '.png?v=3'
+  const path = '/assets/home/' + avatar + '.webp?v=4'
   if (hero.getAttribute('src') !== path) hero.src = path
   hero.alt = roster[avatar]
   const [x, y] = footContact[avatar]
@@ -687,12 +683,15 @@ async function selectAvatar(avatar) {
     button.querySelector('.selection').hidden = !active
   }
   if (changed) {
-    try {
-      await loadHomePortrait(avatar).decode()
-    } catch {
-      return
+    const img = loadHomePortrait(avatar)
+    if (!img.complete || !img.naturalWidth) {
+      try {
+        await img.decode()
+      } catch {
+        return
+      }
+      if (selected !== avatar) return
     }
-    if (selected !== avatar) return
   }
   placeAvatar(avatar)
   if (!changed) return
@@ -729,9 +728,12 @@ new MutationObserver(changes => {
 }).observe(lobby, { subtree:true, attributes:true, attributeFilter:['src'] })
 const lobbyBackdrop = new Image()
 lobbyBackdrop.fetchPriority = 'high'
-lobbyBackdrop.src = '/assets/home/background.png?v=3'
+lobbyBackdrop.src = '/assets/home/background.webp?v=4'
 lobbyBackdrop.decode().then(() => { lobby.dataset.homeBackground = '' }).catch(() => {})
 selectAvatar(selected)
+const prefetchRoster = () => { for (const a of rosterIds) if (a !== 'kiko') loadHomePortrait(a) }
+if (window.requestIdleCallback) requestIdleCallback(prefetchRoster, { timeout: 1500 })
+else setTimeout(prefetchRoster, 300)
 
 for (const button of form.querySelectorAll('[data-dialog]')) {
   button.onclick = () => document.querySelector('#' + button.dataset.dialog).showModal()
@@ -746,7 +748,7 @@ function syncMusicToggle() {
   globalMusic.setAttribute('aria-pressed', String(!pawAudio.enabled))
   const art = globalMusic.firstElementChild
   art.dataset.homeDecode = ''
-  art.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.png?v=3'
+  art.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.webp?v=4'
   if (globalMusic.parentElement !== homeMusic) revealHomeArt(art)
 }
 globalMusic.onclick = event => {
@@ -840,7 +842,7 @@ function awaitOpeningArtwork(current,opening=warmLockedRound(1)) {
       lobbyStatus.textContent='The opening artwork is taking longer to load.'
       continueWithoutArt.hidden=false
     }
-    const timer=setTimeout(offer,13000)
+    const timer=setTimeout(offer,6000)
     const finish = value => {
       if(finished)return
       finished=true
@@ -876,11 +878,9 @@ async function connect(mode, options = {}) {
   lockLobby(true)
   document.activeElement?.blur()
   const opening=warmLockedRound(1)
+  warmFirstArena()
   if(mode!=='friends'){
     if(!await awaitOpeningArtwork(current,opening) || session!==current)return
-    warmFirstArena()
-  } else {
-    opening.then(bundle=>{if(bundle && session===current)warmFirstArena()})
   }
   lobbyStatus.textContent=mode==='queue'?'Finding players…':'Connecting…'
   showWaitingPlayers([{name:name||'You',avatar:selected}])
@@ -926,6 +926,14 @@ async function connect(mode, options = {}) {
 function acceptSnapshot(current,snapshot) {
     if (session !== current || (snapshot.version !== undefined && snapshot.version <= (current.snapshot?.version ?? -1))) return
     const previous = current.snapshot
+    if (snapshot.floor) {
+      current.mapConfig = { floor: snapshot.floor, radius: snapshot.radius, tileSize: snapshot.tileSize,
+        columns: snapshot.columns, iceGrid: snapshot.iceGrid, bombObstacles: snapshot.bombObstacles }
+    } else if (current.mapConfig) {
+      Object.assign(snapshot, current.mapConfig)
+    }
+    if (previous && !snapshot.disco && previous.map === snapshot.map) snapshot.disco = previous.disco
+    if (previous && !snapshot.bomb && previous.map === snapshot.map) snapshot.bomb = previous.bomb
     const now = performance.now()
     const sameRound = previous?.map === snapshot.map && snapshot.tick > previous.tick &&
       previous.tick >= 0 && snapshot.winner === null
@@ -1079,7 +1087,7 @@ function paintTile(map, tile, index, floor, columns, tileSize, disco, tick) {
   if (map === 'ice') {
     const texture = sprites[tile === 'crack' ? 'crack' : 'ice']
     if (texture.complete && texture.naturalWidth) {
-      ctx.drawImage(texture, 360, 425, 520, 315, x + 1, y + 1, tileSize - 2, tileSize - 2)
+      ctx.drawImage(texture, 91.87, 108.45, 132.7, 80.38, x + 1, y + 1, tileSize - 2, tileSize - 2)
     }
   }
   if (map === 'disco') {
@@ -1172,7 +1180,7 @@ function projectIce(x, y) {
 }
 
 const iceTileArt = new Map()
-const iceFaceSource = [[665,190], [1090,404], [1090,620], [665,797], [237,620], [237,404]]
+const iceFaceSource = [[256.0, 73.08], [419.61, 155.38], [419.61, 238.46], [256.0, 306.54], [91.24, 238.46], [91.24, 155.38]]
 
 function traceTilePolygon(context, points) {
   context.beginPath()
@@ -1208,16 +1216,16 @@ function bakeIceTile(radius, state) {
   const thickness = 13
   const surface = document.createElement('canvas')
   const width = Math.ceil(halfWidth * 2 + 4), height = Math.ceil(halfHeight * 2 + thickness + 4)
-  surface.width = width * 4
-  surface.height = height * 4
+  surface.width = width * 2
+  surface.height = height * 2
   const texture = surface.getContext('2d')
-  texture.scale(4, 4)
+  texture.scale(2, 2)
   texture.imageSmoothingQuality = 'high'
   const center = [halfWidth + 2, halfHeight + 2]
   const face = [[0,-halfHeight], [halfWidth,-halfHeight/2], [halfWidth,halfHeight/2],
     [0,halfHeight], [-halfWidth,halfHeight/2], [-halfWidth,-halfHeight/2]]
     .map(([x, y]) => [x + center[0], y + center[1]])
-  const frontBottom = { 2: [1080,760], 3: [665,977], 4: [247,760] }
+  const frontBottom = { 2: [415.76, 292.31], 3: [256.0, 375.77], 4: [95.09, 292.31] }
   const lower = ([x,y]) => [x, y + thickness]
   for (const [a,b] of [[2,3],[3,4]]) {
     const quad = [face[a], face[b], lower(face[b]), lower(face[a])]
@@ -1233,7 +1241,7 @@ function bakeIceTile(radius, state) {
   texture.fill()
   for (let i = 0; i < 6; i++) {
     const next = (i + 1) % 6
-    paintFacet(texture, image, [[665,495], iceFaceSource[i], iceFaceSource[next]],
+    paintFacet(texture, image, [[256.0,190.38], iceFaceSource[i], iceFaceSource[next]],
       [center, face[i], face[next]])
   }
   return { surface, width, height, center }
@@ -1266,13 +1274,33 @@ function paintIceFloor(tiles, grid) {
     }
     iceFloorContext.setTransform(canvas.width / 640, 0, 0, canvas.height / 360, 0, 0)
     iceFloorContext.imageSmoothingQuality = 'high'
-    iceFloorContext.fillStyle = '#103366'
-    iceFloorContext.fillRect(0, 0, 640, 360)
-    if (loaded[0]) iceFloorContext.drawImage(iceArt.background, 0, 0, 640, 360)
+    if (loaded[0]) {
+      iceFloorContext.drawImage(iceArt.background, 0, 0, 640, 360)
+    } else {
+      const sea = iceFloorContext.createLinearGradient(0, 0, 0, 360)
+      sea.addColorStop(0, '#183f78')
+      sea.addColorStop(0.55, '#1d5d9a')
+      sea.addColorStop(1, '#0e2d5c')
+      iceFloorContext.fillStyle = sea
+      iceFloorContext.fillRect(0, 0, 640, 360)
+    }
     tiles.forEach((tile, index) => {
       if (tile === 'gone') return
       const { x, y } = grid.centers[index]
-      paintIceTile(iceFloorContext, x, y, grid.radius * iceSceneScale, tile)
+      if (loaded[tile === 'crack' ? 2 : 1]) {
+        paintIceTile(iceFloorContext, x, y, grid.radius * iceSceneScale, tile)
+      } else {
+        const anchor = projectIce(x, y)
+        const r = grid.radius * iceSceneScale
+        const hw = Math.sqrt(3) * r / 2, hh = r * iceVerticalScale
+        const pts = [[0,-hh],[hw,-hh/2],[hw,hh/2],[0,hh],[-hw,hh/2],[-hw,-hh/2]].map(([dx,dy]) => [anchor.x+dx, anchor.y+dy])
+        traceTilePolygon(iceFloorContext, pts)
+        iceFloorContext.fillStyle = tile === 'crack' ? 'rgba(235,112,174,.78)' : 'rgba(155,221,252,.82)'
+        iceFloorContext.fill()
+        iceFloorContext.strokeStyle = 'rgba(255,255,255,.55)'
+        iceFloorContext.lineWidth = 1
+        iceFloorContext.stroke()
+      }
     })
   }
   ctx.drawImage(iceFloorLayer, 0, 0, 640, 360)
@@ -1281,8 +1309,11 @@ function paintIceFloor(tiles, grid) {
 const icePlayerColors = ['#607ef3', '#ec7296', '#43c692', '#b482ff']
 const iceFacing = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }
 const icePoseBounds = {
-  capy: [280,116,687,935], pingu: [202,119,796,1061], momo: [256,106,766,1013],
-  ducky: [179,94,905,1036], shark: [243,116,858,941]
+  capy: [136.59, 56.6, 335.12, 456.19],
+  pingu: [98.56, 58.05, 388.37, 517.56],
+  momo: [129.83, 53.77, 388.46, 513.82],
+  ducky: [90.7, 47.6, 458.59, 524.65],
+  shark: [117.29, 56.0, 414.12, 454.25]
 }
 let iceContactShadow
 function iceShadow() {
@@ -1345,7 +1376,7 @@ function paintIceActor(player, slot, motion, tick, now, mutedMarkers = false) {
   if (player.iceImpact?.strong && age >= 0 && age < 8) {
     // Compress the belly on contact, then let it wobble back around the planted feet.
     const wobble = Math.cos(age * 1.15) * (1 - age / 8) * .15
-    const bands = 20
+    const bands = 10
     for (let band = 0; band < bands; band++) {
       const t = (band + .5) / bands
       const belly = Math.max(0, 1 - Math.abs(t - .73) / .23) ** 2
@@ -1431,7 +1462,7 @@ function paintIceNames(actors, slot, leader) {
   }
 }
 
-const iceEffectBounds = { snow: [284,169,1209,525], shards: [358,201,798,599], splash: [232,104,1071,791] }
+const iceEffectBounds = {"snow": [61.47, 36.58, 261.7, 113.64], "shards": [89.5, 50.25, 199.5, 149.75], "splash": [58.0, 26.0, 267.75, 197.75]}
 let iceScene = null
 function renderIceScene(state, slot, displayPlayers) {
   const { tiles, iceGrid, players, tick, tournament } = state
@@ -1518,14 +1549,14 @@ function paintArenaScores(tournament, players, slot, actors) {
       const badgeArt = new Image()
       badgeArt.className = 'ice-panel-art'
       badgeArt.dataset.hudArt = 'rank_badge'
-      badgeArt.src = '/assets/hud/rank_badge.png'
+      badgeArt.src = '/assets/hud/rank_badge.webp?v=4'
       badgeArt.alt = ''
       const rankText = document.createElement('strong')
       rankText.textContent = rank
       badge.append(badgeArt, rankText)
       if (p.slot === leader) badge.setAttribute('aria-label', 'Rank 1, leader')
       const avatar = new Image()
-      avatar.src = '/assets/home/avatar_' + (p.avatar || 'kiko') + '.png?v=2'
+      avatar.src = '/assets/home/avatar_' + (p.avatar || 'kiko') + '.webp?v=4'
       avatar.alt = ''
       avatar.className = 'ice-score-avatar'
       const name = document.createElement('span')
@@ -1537,7 +1568,7 @@ function paintArenaScores(tournament, players, slot, actors) {
         const art = new Image()
         art.className = 'ice-panel-art'
         art.dataset.hudArt = 'leader_row'
-        art.src = '/assets/hud/leader_row.png'
+        art.src = '/assets/hud/leader_row.webp?v=4'
         art.alt = ''
         row.append(art)
       }
@@ -1585,14 +1616,17 @@ function makeColorProjection(corners) {
 const colorProjection = makeColorProjection([[440,291],[1232,291],[1463,720],[207,720]]
   .map(([x,y]) => [x * 640 / 1672, y * 360 / 941]))
 const colorTileNames = ['tile_pink','tile_cyan','tile_yellow','tile_green']
-const colorBounds = {"tile_pink": [201, 219, 1049, 1043], "tile_cyan": [204, 219, 1047, 1040], "tile_yellow": [199, 219, 1050, 1040], "tile_green": [201, 216, 1053, 1042], "safe_rim": [192, 211, 1053, 1038], "music_spark": [467, 254, 1042, 717]}
-const colorArt = Object.fromEntries(["background", "tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim", "effects/music_spark"].map(file => {
-  const img = stageImage('disco','/assets/maps/color_dance/' + file + '.png')
+const colorBounds = {"tile_pink": [82.07, 89.42, 428.3, 425.85], "tile_cyan": [83.29, 89.42, 427.48, 424.63], "tile_yellow": [81.25, 89.42, 428.71, 424.63], "tile_green": [82.07, 88.19, 429.93, 425.44], "safe_rim": [58.79, 64.61, 322.45, 317.86], "music_spark": [116.75, 63.5, 260.5, 179.25]}
+const colorArt = Object.fromEntries(["background", "effects/music_spark"].map(file => {
+  const img = stageImage('disco','/assets/maps/color_dance/' + file + '.webp?v=4')
   return [file.split('/').at(-1), img]
 }))
+for (const file of ["tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim"]) {
+  colorArt[file.split('/').at(-1)] = new Image()
+}
 // Prerendered with the original eight-facet projection at the canvas's maximum
 // resolution. Both tile states retain the original shading, including the safe rim.
-const colorFloor = stageImage('disco','/assets/maps/color_dance/floor-atlas.webp?v=1')
+const colorFloor = stageImage('disco','/assets/maps/color_dance/floor-atlas.webp?v=4')
 colorFloor.fetchPriority = 'high'
 const colorFloorCells = [[379,275,140,78,0,0,140,0],[483,275,131,78,280,0,411,0],[588,275,121,78,542,0,663,0],[692,275,111,78,784,0,895,0],[796,275,112,78,1006,0,0,78],[891,275,121,78,112,78,233,78],[986,275,130,78,354,78,484,78],[1081,275,140,78,614,78,754,78],[331,346,159,94,894,78,0,172],[448,346,147,94,159,172,306,172],[564,346,135,94,453,172,588,172],[680,346,123,94,723,172,846,172],[796,346,123,94,969,172,0,266],[901,346,135,94,123,266,258,266],[1005,346,147,94,393,266,540,266],[1109,346,159,94,687,266,846,266],[272,433,183,117,1005,266,0,383],[403,433,168,117,183,383,351,383],[534,433,153,117,519,383,672,383],[665,433,138,117,825,383,963,383],[796,433,138,117,0,500,138,500],[912,433,153,117,276,500,429,500],[1029,433,167,117,582,500,749,500],[1145,433,182,117,916,500,0,617],[195,543,215,149,182,617,397,617],[345,543,196,149,612,617,808,617],[495,543,177,149,1004,617,0,766],[645,543,158,149,177,766,335,766],[796,543,157,149,493,766,650,766],[927,543,176,149,807,766,983,766],[1058,543,195,149,0,915,195,915],[1189,543,214,149,390,915,604,915]]
 const colorLayer = document.createElement('canvas')
@@ -1622,10 +1656,10 @@ function drawColorQuad(image, bounds, col, row, columns, rows, gap) {
 }
 
 const v3Sprites = Object.fromEntries(['safe_marker','bomb_alert_rays','run_puff'].map(name=>{
-  const img = stageImage(name==='safe_marker'?'disco':'boom','/assets/ui/playtest_v3/'+name+'.png')
+  const img = stageImage(name==='safe_marker'?'disco':'boom','/assets/ui/playtest_v3/'+name+'.webp?v=4')
   return [name,img]
 }))
-const v3Bounds = {"safe_marker": [45, 31, 1201, 1221], "bomb_alert_rays": [129, 102, 1368, 845], "run_puff": [204, 128, 1588, 760]}
+const v3Bounds = {"safe_marker": [9.12, 6.29, 243.43, 247.92], "bomb_alert_rays": [40.31, 31.88, 427.5, 264.06], "run_puff": [55.2, 34.63, 429.67, 205.64]}
 function drawV3Sprite(name,x,y,width,alpha=1) {
   const image=v3Sprites[name]
   if (!image.complete || !image.naturalWidth) return
@@ -1724,7 +1758,9 @@ function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick
   const label = tick >= disco.drop ? color + ' · HOLD' : 'MOVE TO ' + color + ' · ' + seconds + 's'
   if (colorTargetText.textContent !== label) {
     colorTargetText.textContent = label
-    colorSwatch.style.backgroundImage = 'url("' + colorArt[colorTileNames[disco.safe]].src + '")'
+    colorSwatch.style.backgroundColor = palette[disco.safe].color
+    colorSwatch.style.borderRadius = '24%'
+    colorSwatch.style.boxShadow = 'inset 0 2px 0 rgba(255,255,255,.45), 0 0 8px ' + palette[disco.safe].color
   }
 }
 
@@ -1732,7 +1768,7 @@ const bombHeading = document.querySelector('#bomb-heading')
 const bombStatus = document.querySelector('#bomb-status')
 const bombText = document.querySelector('#bomb-text')
 const bombArt = Object.fromEntries(Object.entries({ background:'background', bomb:'props/bomb', pop:'effects/pop_fx', crate:'props/crate', bumper:'props/bumper' }).map(([key,path]) => {
-  const image = stageImage('boom','/assets/maps/bomb_pass/' + path + '.png')
+  const image = stageImage('boom','/assets/maps/bomb_pass/' + path + '.webp?v=4')
   return [key,image]
 }))
 
@@ -1809,7 +1845,7 @@ function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles
     if (actor.prop) {
       const bumper = actor.prop.type === 'bumper'
       const art = bombArt[actor.prop.type]
-      const crop = bumper ? [243,241,1026,544] : [358,86,806,841]
+      const crop = bumper ? [81.0, 80.25, 342.0, 181.16] : [119.33, 28.64, 268.67, 280.06]
       const height = actor.width * crop[3] / crop[2]
       if (ready(art)) ctx.drawImage(art,...crop,actor.x-actor.width/2,actor.y-height*.78,actor.width,height)
       continue
@@ -1840,7 +1876,7 @@ function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles
     const source = flight ? projectBomb(bomb.pass.x,bomb.pass.y,floor,radius) : actor
     const x=actor.x+dx+(source.x-actor.x)*flight
     const y=actor.y+dy+(source.y-actor.y)*flight-Math.sin(flight*Math.PI)*14
-    ctx.drawImage(bombArt.bomb,274,59,880,1035,x-size/2,y-size/2,size,size*1.17)
+    ctx.drawImage(bombArt.bomb,106.93, 23.03, 343.41, 403.99,x-size/2,y-size/2,size,size*1.17)
     drawV3Sprite('bomb_alert_rays',x,y-size*.66,20,seconds<=3?.95:.76)
     ctx.restore()
   }
@@ -1849,7 +1885,7 @@ function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles
     const {x,y} = projectBomb(bomb.blast.x,bomb.blast.y,floor,radius)
     const size = 64 + progress*62
     ctx.globalAlpha = Math.min(1,(1-progress)*2)
-    ctx.drawImage(bombArt.pop,319,60,878,850,x-size/2,y-size*.8,size,size)
+    ctx.drawImage(bombArt.pop,79.75, 15.0, 219.5, 212.5,x-size/2,y-size*.8,size,size)
     ctx.globalAlpha = 1
   }
   paintArenaScores(tournament,players,slot,actors)
@@ -1990,7 +2026,7 @@ function openControls(current) {
   let socket
   try { socket = new WebSocket(endpoint) } catch { return }
   current.controls = socket
-  const deadline = setTimeout(() => { if (!current.controlsReady) socket.close() }, 22000)
+  const deadline = setTimeout(() => { if (!current.controlsReady) socket.close() }, 8000)
   socket.onopen = () => {
     if (session !== current) return socket.close()
     socket.send(JSON.stringify({ type:'bind',room:current.room,token:current.token,snapshots:true }))
@@ -2051,7 +2087,7 @@ function sendInput() {
     current.inputSentAt = -Infinity
   }
   if (!dash && !x && !y && current.confirmedDirection === directionKey) return
-  if (now - current.inputSentAt < 115) return
+  if (now - current.inputSentAt < 60) return
 
   const version = current.inputVersion
   const seq = current.inputSeq = (current.inputSeq || 0) + 1
@@ -2124,5 +2160,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=4"></script>
+<script src="/followup-ui.js?r=5"></script>
 </html>
