@@ -2,7 +2,7 @@ const pawAudio = (() => {
   const tracks = { home: .21, ice: .27, disco: .15, boom: .21 }
   let context, music, active, key = 'home', recentCue
   const lastCue = new Map()
-  let enabled = (localStorage.getItem('bgmMuted') ?? String(localStorage.getItem('paw-music') === 'off')) !== 'true'
+  let enabled = true
   const buffers = new Map()
   const retryAt = new Map()
 
@@ -73,7 +73,6 @@ const pawAudio = (() => {
 
   function setEnabled(value) {
     enabled = value
-    localStorage.setItem('bgmMuted', String(!value))
     if (music) {
       music.gain.cancelScheduledValues(context.currentTime)
       music.gain.setTargetAtTime(enabled ? 1 : 0,context.currentTime,.045)
