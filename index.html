@@ -249,6 +249,12 @@
     color:#fff5ff; overflow:hidden; }
   .followup-title { font-size:clamp(9px,2.4cqw,39px); text-shadow:0 2px #402653 }
   .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.png') center/106% auto no-repeat }
+  #final-screen .result-title-fallback { font-size:clamp(14px,4cqw,64px); color:#fff0c4; text-shadow:0 2px #36204e; }
+  #final-screen .result-panel-fallback { position:absolute; border-radius:2cqw; background:#492f67; border:2px solid #c29ae4; }
+  #final-screen .result-podium-fallback { position:absolute; border-radius:2cqw; background:linear-gradient(180deg,#76558d,#48305f); border:2px solid #bd93db; }
+  #final-screen .followup-rank-message { border-radius:2em; background-color:#ffe3a1; }
+  #final-screen .followup-leader-name,#final-screen .followup-leader-points { color:#fff5ff; text-shadow:0 1px 3px #36204e; }
+  #final-screen[data-leader-art] .followup-leader-name,#final-screen[data-leader-art] .followup-leader-points { color:#44234e; text-shadow:none; }
   .followup-name { color:#fff5ff; justify-items:start; text-align:left; display:block; line-height:1.75; white-space:nowrap; text-overflow:ellipsis }
   .followup-leader-name,.followup-leader-points { color:#44234e }
   .followup-rank-message { background-size:auto 137% }
@@ -322,7 +328,7 @@
     top:calc(50% + min(42.89svh,24.13vw)); bottom:auto; translate:0 -50%;
   }
   #outcome-stage #play-again,#outcome-stage #return {
-    background:transparent url('/assets/ui/followup/shared/button_gold.png') center/109% auto no-repeat;
+    background:#ffdc8d url('/assets/ui/followup/shared/button_gold.png') center/109% auto no-repeat;
     color:#48264a; font-size:clamp(9px,1.85cqw,31px);
   }
   .followup-stage .transition-thumbnail { border-radius:24px; box-shadow:0 0 0 5px #fff3dc,0 6px 15px #47294f88; }
@@ -570,7 +576,7 @@ const movement = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft
 const keys = new Set()
 let session
 let frameRequest = 0
-let dashPending = false
+let dashPending = null
 
 const roster = { kiko: 'Kiko', capy: 'Capy', pingu: 'Pingu', momo: 'Momo', ducky: 'Ducky', shark: 'Shark' }
 const rosterIds = Object.keys(roster)
@@ -779,6 +785,7 @@ function connect(mode, options = {}) {
     Object.assign(current, JSON.parse(event.data))
     current.privateRoom = null
     lobbyStatus.textContent = 'Match found!'
+    warmResultArt()
   })
   stream.addEventListener('refused', event => {
     if (session === current) closeSession(JSON.parse(event.data))
@@ -1665,6 +1672,7 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
     return
   }
   if (finished) {
+    clearInput()
     paintFinal(tournament,players,slot)
     return
   }
@@ -1756,22 +1764,40 @@ function direction() {
 
 function sendInput() {
   const current = session
-  if (!current?.token || current.sending || game.hidden) return
+  if (!current?.token || game.hidden) return
   const { x, y } = direction()
   const directionKey = x + ',' + y
   const now = performance.now()
-  if (!dashPending && current.lastDirection === directionKey &&
-      ((!x && !y) || now - current.inputSentAt < 125)) return
-  const dash = dashPending ? '&dash=1' : ''
-  dashPending = false
-  current.sending = true
-  current.lastDirection = directionKey
+  if (dashPending && now - dashPending.at > 450) dashPending = null
+  const dash = dashPending
+  if (current.lastSentDirection !== directionKey || (dash && current.lastSentDash !== dash.id)) {
+    current.inputVersion = (current.inputVersion || 0) + 1
+    current.lastSentDirection = directionKey
+    current.confirmedDirection = null
+    current.inputSentAt = -Infinity
+  }
+  if (!dash && !x && !y && current.confirmedDirection === directionKey) return
+  if (now - current.inputSentAt < 115) return
+
+  const version = current.inputVersion
+  const seq = current.inputSeq = (current.inputSeq || 0) + 1
   current.inputSentAt = now
-  post('input', current, '&x=' + x + '&y=' + y + dash).finally(() => {
-    current.sending = false
-    if (session !== current) return
-    const next = direction()
-    if (dashPending || next.x + ',' + next.y !== directionKey) sendInput()
+  if (dash) current.lastSentDash = dash.id
+  const params = new URLSearchParams({ room: current.room, x, y, seq })
+  if (dash) {
+    params.set('dash', '1')
+    params.set('dashId', dash.id)
+  }
+  // Never wait for an older response before sending a turn or release.
+  // The bounded lifetime keeps stalled heartbeats from building up.
+  fetch('/input?' + params, {
+    method: 'POST', headers: { Authorization: current.token }, signal: AbortSignal.timeout(950)
+  }).then(response => {
+    if (session !== current || current.inputVersion !== version || !response.ok) return
+    current.confirmedDirection = directionKey
+    if (dash && dashPending === dash) dashPending = null
+  }).catch(() => {
+    // Retry the current state on the next heartbeat, not an obsolete keypress.
   })
 }
 
@@ -1780,8 +1806,9 @@ for (const type of ['keydown', 'keyup']) {
   window.addEventListener(type, event => {
     if (event.code === 'Space' && !['INPUT', 'SELECT', 'BUTTON'].includes(event.target.tagName)) {
       event.preventDefault()
-      if (type === 'keydown' && !event.repeat) {
-        dashPending = true
+      if (type === 'keydown' && !event.repeat && session?.token && !game.hidden) {
+        session.dashSeq = (session.dashSeq || 0) + 1
+        dashPending = { id: session.dashSeq, at: performance.now() }
         sendInput()
       }
       return
@@ -1796,10 +1823,11 @@ for (const type of ['keydown', 'keyup']) {
 }
 function clearInput() {
   keys.clear()
-  dashPending = false
+  dashPending = null
   sendInput()
 }
 window.addEventListener('blur', clearInput)
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
 <script src="/followup-ui.js"></script>

@@ -259,6 +259,41 @@ const playAgain = document.querySelector('#play-again')
 const readyButton = document.querySelector('#ready-room')
 const waitingStage = document.querySelector('#waiting-stage')
 
+const warmedResultArt = new Map()
+function warmResultArt() {
+  for (const path of [
+    '/assets/ui/followup/results/background.png',
+    '/assets/ui/followup/results/match_complete_title.png',
+    '/assets/ui/followup/results/standings_panel.png',
+    '/assets/ui/followup/results/winner_podium.png',
+    '/assets/ui/followup/shared/button_gold.png',
+    '/assets/ui/followup/shared/button_purple.png',
+    '/assets/hud/leader_row.png'
+  ]) {
+    if (warmedResultArt.has(path)) continue
+    const image = new Image()
+    image.fetchPriority = 'low'
+    image.addEventListener('error', () => warmedResultArt.delete(path), { once: true })
+    warmedResultArt.set(path, image)
+    image.src = path
+  }
+}
+
+function artFallback(image, fallback) {
+  const paint = () => { fallback.hidden = image.complete && image.naturalWidth > 0 }
+  image.addEventListener('load', paint, { once: true })
+  image.addEventListener('error', paint, { once: true })
+  paint()
+  return [fallback, image]
+}
+
+function resultShape(className, x, y, w, h) {
+  const shape = document.createElement('div')
+  shape.className = className
+  shape.setAttribute('aria-hidden', 'true')
+  return uiBox(shape, x, y, w, h)
+}
+
 function paintFinal(tournament, players, slot) {
   const signature = JSON.stringify([tournament.totals,tournament.hostSlot,slot,players.map(p=>[p.slot,p.avatar,p.name])])
   if (outcomeStage.dataset.score === signature) return
@@ -269,10 +304,16 @@ function paintFinal(tournament, players, slot) {
   const ordinal = ['1st','2nd','3rd','4th']
   const ownRank = rank(ordered.find(player=>player.slot===slot))
   const sharedRank = ordered.filter(player=>rank(player)===ownRank).length>1
+  delete finalScreen.dataset.leaderArt
   const art = [
-    uiArt('logo',24,24,172), uiArt('results/match_complete_title',419,20,762,195),
+    uiArt('logo',24,24,172),
+    ...artFallback(uiArt('results/match_complete_title',419,20,762,195),
+      uiText('Match Complete',419,38,762,149,'result-title-fallback')),
     uiText((sharedRank ? 'You tied for ' : 'You placed ')+ordinal[ownRank-1]+'!',615,205,370,77,'followup-rank-message'),
-    uiArt('results/winner_podium',48,515,825), uiArt('results/standings_panel',910,270,650,505)
+    ...artFallback(uiArt('results/winner_podium',48,515,825),
+      resultShape('result-podium-fallback',63,645,787,114)),
+    ...artFallback(uiArt('results/standings_panel',910,270,650,505),
+      resultShape('result-panel-fallback',910,270,650,505))
   ]
   const podium = followupArt['results/winner_podium'][3]
   const podiumHeight = 825*(podium[3]-podium[1])/(podium[2]-podium[0])
@@ -296,6 +337,11 @@ function paintFinal(tournament, players, slot) {
       row.src='/assets/hud/leader_row.png'
       row.alt=''
       row.className='followup-art full-standings-row'
+      const paintLeader = () => {
+        if (outcomeStage.dataset.score === signature && row.naturalWidth) finalScreen.dataset.leaderArt = ''
+      }
+      row.addEventListener('load',paintLeader,{once:true})
+      if (row.complete) paintLeader()
       art.push(uiBox(row,920,center-98,606,202))
     }
     const avatar = new Image()

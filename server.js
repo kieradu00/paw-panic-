@@ -728,7 +728,7 @@ http.createServer((req, res) => {
   }
   if (req.method === 'GET' && followupArt.has(url.pathname)) {
     const mime = url.pathname.endsWith('.jpg') ? 'image/jpeg' : 'image/png'
-    return res.writeHead(200, { 'Content-Type': mime }).end(followupArt.get(url.pathname))
+    return res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=3600' }).end(followupArt.get(url.pathname))
   }
   if (req.method === 'GET' && backdrops.has(url.pathname)) {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' })
@@ -824,9 +824,23 @@ http.createServer((req, res) => {
       const dx = Number(url.searchParams.get('x'))
       const dy = Number(url.searchParams.get('y'))
       if (![-1, 0, 1].includes(dx) || ![-1, 0, 1].includes(dy)) return res.writeHead(400).end()
+      const rawSeq = url.searchParams.get('seq')
+      const seq = rawSeq === null ? null : Number(rawSeq)
+      const rawDash = url.searchParams.get('dashId')
+      const dashId = rawDash === null ? null : Number(rawDash)
+      if ((seq !== null && (!Number.isSafeInteger(seq) || seq < 1)) ||
+          (dashId !== null && (!Number.isSafeInteger(dashId) || dashId < 1))) {
+        return res.writeHead(400).end()
+      }
+      if (player.inputSeq !== undefined && (seq === null || seq <= player.inputSeq)) {
+        return res.writeHead(204).end()
+      }
+      if (seq !== null) player.inputSeq = seq
+      if (room.tick < 0 || room.winner !== null) return res.writeHead(204).end()
       const length = Math.max(1, Math.hypot(dx, dy))
       Object.assign(player, { dx: dx / length, dy: dy / length, inputAt: Date.now() })
-      if (url.searchParams.get('dash') === '1' && room.tick >= 0) {
+      if (url.searchParams.get('dash') === '1' && (dashId === null || dashId > (player.dashId || 0))) {
+        if (dashId !== null) player.dashId = dashId
         player.dashRequested = true
       }
     }
