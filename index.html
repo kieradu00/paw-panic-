@@ -1089,13 +1089,18 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
           x: serverMe.x, y: serverMe.y, vx: baseVx, vy: baseVy,
           face: serverMe.face, dashAt: baseDA, dashUntil: baseDU, stunUntil: baseSU
         }
-        const startReplay = ackIdx >= 0 ? ackIdx + 1 : 0
-        // Cap replay count to avoid runaway drift if a tab was frozen
-        const maxReplay = Math.min(hist.length - startReplay, 28)
+        // Include alive rivals from this snapshot during replay so pushing against a rival NEVER shoots past them!
+        const replayOthers = snapshot.players
+          .filter(o => o.slot !== current.slot && o.alive)
+          .map(o => ({ x: o.x, y: o.y, vx: 0, vy: 0, alive: true }))
+        const startReplay = ackIdx >= 0 ? ackIdx + 1 : hist.length
+        // Replay only realistic in-flight ticks (bounded by ~half RTT + 3 ticks, max 12) so pushing never overshoots.
+        const maxInFlight = Math.min(12, Math.max(3, Math.round((current.rttMs || 280) / 2 / SIM_TICK_MS) + 3))
+        const maxReplay = Math.min(hist.length - startReplay, maxInFlight)
         const replayFrom = hist.length - maxReplay
         for (let i = replayFrom; i < hist.length; i++) {
           const stepIn = hist[i]
-          simStepLocal(sim, stepIn.ix, stepIn.iy, stepIn.dash, stepIn.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot)
+          simStepLocal(sim, stepIn.ix, stepIn.iy, stepIn.dash, stepIn.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot, replayOthers)
           stepIn.x = sim.x; stepIn.y = sim.y
         }
         const drift = Math.hypot(sim.x - pred.x, sim.y - pred.y)
@@ -1104,7 +1109,7 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
           pred.vx = sim.vx; pred.vy = sim.vy; pred.face = sim.face
           pred.dashAt = sim.dashAt; pred.dashUntil = sim.dashUntil; pred.stunUntil = sim.stunUntil
           const dx = oldVisX - pred.x, dy = oldVisY - pred.y
-          if (Math.hypot(dx, dy) < 75) { pred.errX = dx; pred.errY = dy }
+          if (Math.hypot(dx, dy) < 180) { pred.errX = dx; pred.errY = dy }
           else { pred.errX = 0; pred.errY = 0 }
         }
         if (ackIdx > 2) hist.splice(0, ackIdx - 2)
