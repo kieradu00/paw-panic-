@@ -162,8 +162,9 @@ function updateTiles(room) {
     return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
   }
   const solidCount = room.tiles.reduce((n, t) => n + (t.state === 'ice' ? 1 : 0), 0)
-  // Break 2 tiles per wave while the island is still large so the outer ring clears quickly and pushes action inward.
-  const breaks = solidCount > 16 ? 2 : 1
+  // Break 2 tiles from different directions while the island is large; switch to 1-by-1 once the arena shrinks.
+  const breaks = solidCount > 18 ? 2 : 1
+  let firstPicked = -1
   for (let b = 0; b < breaks; b++) {
     const solid = room.tiles.flatMap((tile, index) => tile.state === 'ice' ? [index] : [])
     if (solid.length <= 1) return
@@ -179,12 +180,26 @@ function updateTiles(room) {
     if (room.crackWave <= 2 && outer.length) {
       candidates = outer
     } else if (inner.length && (!outer.length || Math.random() < 0.65)) {
-      // Prefer inward tiles bordering already-broken edges so shrinkage marches cleanly toward the center.
       candidates = exposedInner.length && Math.random() < 0.7 ? exposedInner : inner
     } else {
       candidates = outer.length ? outer : removable
     }
-    const tile = room.tiles[candidates[Math.floor(Math.random() * candidates.length)]]
+    if (b > 0 && firstPicked >= 0) {
+      const a = iceGrid.centers[firstPicked]
+      // Prefer a tile on a different side of the arena (never adjacent to the first tile in the same wave)
+      const far = candidates.filter(idx => {
+        const c = iceGrid.centers[idx]
+        return Math.hypot(c.x - a.x, c.y - a.y) >= iceGrid.radius * 3
+      })
+      const nonAdj = candidates.filter(idx => !iceGrid.neighbors[firstPicked].includes(idx))
+      const anyNonAdj = removable.filter(idx => !iceGrid.neighbors[firstPicked].includes(idx))
+      if (far.length) candidates = far
+      else if (nonAdj.length) candidates = nonAdj
+      else if (anyNonAdj.length) candidates = anyNonAdj
+    }
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)]
+    if (b === 0) firstPicked = chosen
+    const tile = room.tiles[chosen]
     tile.state = 'crack'
     tile.until = room.tick + 45
   }
