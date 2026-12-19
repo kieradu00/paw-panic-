@@ -47,7 +47,7 @@ return { radius, centers, neighbors, tileAt }
 
 })()
 
-const v3 = { intro:240, countdown:105, go:15, iceGrace:120, firstCrack:270,
+const v3 = { intro:240, countdown:105, go:15, iceGrace:120, firstCrack:135,
   discoFirst:240, discoNext:180, feedback:21, bombDuration:300, bombs:4, transfer:24, returnLock:54 }
 const avatars = ['kiko', 'capy', 'pingu', 'momo', 'ducky', 'shark']
 
@@ -113,6 +113,7 @@ function reset(room) {
   room.winner = null
   room.result = null
   room.nextCrack = null
+  room.crackWave = 0
   room.tick = 0
   room.hit = 0
   room.impacts = []
@@ -154,24 +155,39 @@ function updateTiles(room) {
     if (tile.state === 'crack' && room.tick >= tile.until) tile.state = 'gone'
   }
   if (room.tick < (room.nextCrack ?? firstCrack)) return
-  room.nextCrack = room.tick + (room.tick < 750 ? 86 : 64)
-  const solid = room.tiles.flatMap((tile, index) => tile.state === 'ice' ? [index] : [])
-  if (solid.length <= 1) return
-  const removable = solid.filter(index => staysConnected(solid, index))
-  if (!removable.length) return
-  const interior = []
-  const edge = []
-  for (const index of removable) {
-    const neighbors = iceGrid.neighbors[index]
-    const enclosed = neighbors.length === 6 && neighbors.every(neighbor => room.tiles[neighbor].state === 'ice')
-    const group = enclosed ? interior : edge
-    group.push(index)
+  room.crackWave = (room.crackWave || 0) + 1
+  room.nextCrack = room.tick + (room.tick < 600 ? 68 : 52)
+  const hexRing = index => {
+    const { q, r } = iceGrid.centers[index]
+    return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
   }
-  const breakInside = interior.length && (!edge.length || (room.tick > firstCrack && Math.random() < 0.4))
-  const candidates = breakInside ? interior : edge
-  const tile = room.tiles[candidates[Math.floor(Math.random() * candidates.length)]]
-  tile.state = 'crack'
-  tile.until = room.tick + 45
+  const solidCount = room.tiles.reduce((n, t) => n + (t.state === 'ice' ? 1 : 0), 0)
+  // Break 2 tiles per wave while the island is still large so the outer ring clears quickly and pushes action inward.
+  const breaks = solidCount > 16 ? 2 : 1
+  for (let b = 0; b < breaks; b++) {
+    const solid = room.tiles.flatMap((tile, index) => tile.state === 'ice' ? [index] : [])
+    if (solid.length <= 1) return
+    const removable = solid.filter(index => staysConnected(solid, index))
+    if (!removable.length) return
+    const inner = removable.filter(index => hexRing(index) <= 2)
+    const outer = removable.filter(index => hexRing(index) === 3)
+    const exposedInner = inner.filter(index => {
+      const neighbors = iceGrid.neighbors[index]
+      return neighbors.some(n => room.tiles[n].state !== 'ice')
+    })
+    let candidates
+    if (room.crackWave <= 2 && outer.length) {
+      candidates = outer
+    } else if (inner.length && (!outer.length || Math.random() < 0.65)) {
+      // Prefer inward tiles bordering already-broken edges so shrinkage marches cleanly toward the center.
+      candidates = exposedInner.length && Math.random() < 0.7 ? exposedInner : inner
+    } else {
+      candidates = outer.length ? outer : removable
+    }
+    const tile = room.tiles[candidates[Math.floor(Math.random() * candidates.length)]]
+    tile.state = 'crack'
+    tile.until = room.tick + 45
+  }
 }
 
 function colorAt(index) {
@@ -226,10 +242,13 @@ function lockDiscoTiles(room,players) {
 
 function assignBomb(room,candidates) {
   const bomb=room.bomb
-  const eligible=candidates.filter(p=>p.slot!==bomb.initial)
-  const pool=eligible.length ? eligible : candidates
+  if (!bomb.usedInitials) bomb.usedInitials=[]
+  const unused=candidates.filter(p=>!bomb.usedInitials.includes(p.slot))
+  const fallback=candidates.filter(p=>p.slot!==bomb.initial)
+  const pool=unused.length ? unused : (fallback.length ? fallback : candidates)
   bomb.holder=pool[Math.floor(Math.random()*pool.length)].slot
   bomb.initial=bomb.holder
+  bomb.usedInitials.push(bomb.holder)
   bomb.stage++
   bomb.ends=room.tick+v3.bombDuration-(bomb.stage===1 ? 1 : 0)
   bomb.lock=room.tick+v3.transfer
