@@ -465,7 +465,7 @@
 </dialog>
 <section id="game" hidden>
   <div class="viewport">
-    <canvas width="640" height="400" aria-label="Match arena"></canvas>
+    <canvas tabindex="-1" width="640" height="400" aria-label="Match arena"></canvas>
     <div class="hud">
       <img class="ice-hud-logo" src="/assets/home/logo.png?v=3" alt="Paw Panic!">
       <div class="hud-info"><p id="challenge"></p><p id="status"></p></div>
@@ -748,6 +748,7 @@ function showWaitingPlayers(players) {
 function closeSession(message = '') {
   pawAudio.change('home')
   clearInterval(session?.queueClock)
+  session?.controls?.close()
   session?.stream.close()
   cancelAnimationFrame(frameRequest)
   frameRequest = 0
@@ -837,6 +838,7 @@ function connect(mode, options = {}) {
     Object.assign(current, JSON.parse(event.data))
     current.privateRoom = null
     lobbyStatus.textContent = 'Match found!'
+    openControls(current)
     warmResultArt()
   })
   stream.addEventListener('refused', event => {
@@ -849,11 +851,18 @@ function connect(mode, options = {}) {
     if (session !== current) return
     const snapshot = JSON.parse(event.data)
     const previous = current.snapshot
+    const now = performance.now()
     const sameRound = previous?.map === snapshot.map && snapshot.tick > previous.tick &&
-      snapshot.tick - previous.tick <= 2 && previous.tick >= 0 && snapshot.winner === null
-    current.previous = sameRound ? previous : null
+      previous.tick >= 0 && snapshot.winner === null
+    current.visualFrom = sameRound ? (current.displayPlayers || previous.players) : null
+    const elapsed = now - (current.receivedAt ?? now)
+    if (sameRound && elapsed > 4) {
+      current.blendMs = Math.min(125, Math.max(34, (current.blendMs || 34)*.55 + elapsed*.45))
+    } else if (!sameRound && (previous?.map !== snapshot.map || snapshot.tick <= 0)) {
+      current.blendMs = 34
+    }
     current.snapshot = snapshot
-    current.receivedAt = performance.now()
+    current.receivedAt = now
     if (!frameRequest) frameRequest = requestAnimationFrame(renderMatchFrame)
   }
 }
@@ -896,20 +905,22 @@ function renderMatchFrame(now) {
   const current = session
   const snapshot = current?.snapshot
   if (!snapshot) return
-  const animateIce = snapshot.map === 'ice' && snapshot.tick >= 0
-  const previous = animateIce ? current.previous : null
-  const fraction = previous ? Math.min(1, Math.max(0, (now - current.receivedAt) / 33.33)) : 1
-  const displayPlayers = fraction < 1 ? snapshot.players.map(player => {
-    const past = previous.players.find(candidate => candidate.slot === player.slot)
-    if (!past?.alive || !player.alive) return player
-    return {
-      ...player,
-      x: past.x + (player.x - past.x) * fraction,
-      y: past.y + (player.y - past.y) * fraction
+  const running = snapshot.tick >= 0 && snapshot.winner === null
+  const previous = running ? current.visualFrom : null
+  const fraction = previous ? Math.min(1, Math.max(0, (now - current.receivedAt) / (current.blendMs || 34))) : 1
+  const input = direction()
+  const displayPlayers = snapshot.players.map(player => {
+    const past = previous?.find(candidate => candidate.slot === player.slot)
+    const face = running && player.alive && player.slot === current.slot && (input.x || input.y) && !player.dashing
+      ? (input.x ? (input.x < 0 ? 'left' : 'right') : (input.y < 0 ? 'up' : 'down')) : player.face
+    if (fraction >= 1 || !past?.alive || !player.alive || Math.hypot(player.x-past.x,player.y-past.y)>85) {
+      return face === player.face ? player : {...player,face}
     }
-  }) : snapshot.players
+    return {...player,face,x:past.x+(player.x-past.x)*fraction,y:past.y+(player.y-past.y)*fraction}
+  })
+  current.displayPlayers = displayPlayers
   draw(snapshot, current.slot, displayPlayers)
-  if (animateIce && (fraction < 1 || iceScene?.effects.length)) {
+  if (running && (fraction < 1 || (snapshot.map === 'ice' && iceScene?.effects.length))) {
     frameRequest = requestAnimationFrame(renderMatchFrame)
   }
 }
@@ -1512,7 +1523,7 @@ function shadeColorCell(context, col, row, columns, rows, fill, stroke) {
   if (stroke) { context.strokeStyle = stroke; context.lineWidth = 1.5; context.stroke() }
 }
 
-function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick, tournament, bomb, hit}, slot) {
+function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick, tournament, bomb, hit}, slot, displayPlayers) {
   const rows = tiles.length / columns
   const loaded = image => image.complete && image.naturalWidth
   const key = [canvas.width,canvas.height,disco.safe,disco.targets.join(','),...tiles,...Object.values(colorArt).map(loaded)].join('|')
@@ -1565,7 +1576,8 @@ function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick
     const u = (player.x-floor.left)/(columns*tileSize), v = (player.y-floor.top)/(rows*tileSize)
     const col = Math.floor(u*columns), row = Math.floor(v*rows)
     const index = col >= 0 && col < columns && row >= 0 && row < rows ? row*columns+col : -1
-    const [x,y] = colorProjection(u,v)
+    const visual = displayPlayers.find(actor => actor.slot === player.slot) || player
+    const [x,y] = colorProjection((visual.x-floor.left)/(columns*tileSize),(visual.y-floor.top)/(rows*tileSize))
     const target = disco.targets.includes(index)
     if (target && colorOccupants.get(player.slot) !== index) colorSparks.set(player.slot,{x,y,at:now})
     colorOccupants.set(player.slot,target ? index : -1)
@@ -1577,7 +1589,7 @@ function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick
       ctx.drawImage(colorArt.music_spark,l,h,r-l,b-h,spark.x-12,spark.y-18-t*12,24,17)
       ctx.globalAlpha = 1
     }
-    const actor = {...player,x,y,showDanceLives:true}
+    const actor = {...player,x,y,face:visual.face,showDanceLives:true}
     actors.push(actor)
     paintIceActor(actor,slot,null,tick,now)
   }
@@ -1615,12 +1627,12 @@ function projectBomb(x,y,floor,radius) {
 
 let bombAudioWarning = ''
 let bombAudioBlast = null
-function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot) {
+function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot,displayPlayers) {
   const ready = image => image.complete && image.naturalWidth
   ctx.fillStyle = '#532e37'
   ctx.fillRect(0,0,640,360)
   if (ready(bombArt.background)) ctx.drawImage(bombArt.background,0,0,640,360)
-  const actors = players.filter(p=>p.alive).map(p=>({...p,...projectBomb(p.x,p.y,floor,radius)}))
+  const actors = displayPlayers.filter(p=>p.alive).map(p=>({...p,...projectBomb(p.x,p.y,floor,radius)}))
     .sort((a,b)=>a.y-b.y)
   const seconds = Math.max(0,Math.ceil((bomb.ends-tick)/30))
   const props = bombObstacles.map(prop => ({
@@ -1714,7 +1726,9 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
   lobby.hidden = true
   waiting.hidden = true
   transition.hidden = !starting
+  const enteringGame = game.hidden && !starting && !finished
   game.hidden = starting || finished
+  if (enteringGame) canvas.focus({ preventScroll:true })
   globalMusic.hidden = starting
   const musicParent = game.hidden ? document.body : leave.parentElement
   if (!starting && lockedIntro) clearLockedTransition()
@@ -1750,10 +1764,10 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
   } else if (colorDance) {
     iceScene = null
     if (tick < 0) { colorOccupants.clear(); colorSparks.clear() }
-    renderColorDance({players,tiles,columns,tileSize,floor,disco,tick,tournament,bomb,hit},slot)
+    renderColorDance({players,tiles,columns,tileSize,floor,disco,tick,tournament,bomb,hit},slot,displayPlayers)
   } else {
     iceScene = null
-    renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot)
+    renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot,displayPlayers)
   }
   paintResults(tournament, players)
   const me = players.find(player => player.slot === slot)
@@ -1816,6 +1830,53 @@ function direction() {
   }
 }
 
+function openControls(current) {
+  if (!window.WebSocket) return
+  const endpoint = new URL('/live-input',location.href)
+  endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  let socket
+  try { socket = new WebSocket(endpoint) } catch { return }
+  current.controls = socket
+  const deadline = setTimeout(() => { if (!current.controlsReady) socket.close() }, 4200)
+  socket.onopen = () => {
+    if (session !== current) return socket.close()
+    socket.send(JSON.stringify({ type:'bind',room:current.room,token:current.token }))
+  }
+  socket.onmessage = event => {
+    if (session !== current || current.controls !== socket) return
+    let message
+    try { message = JSON.parse(event.data) } catch { return }
+    if (message.type === 'ready') {
+      clearTimeout(deadline)
+      current.controlsReady = true
+      current.inputSentAt = -Infinity
+      sendInput()
+    } else if (message.type === 'ack' && Number.isSafeInteger(message.seq)) {
+      if (message.seq > (current.controlAck || 0)) {
+        current.controlAck = message.seq
+        current.controlAckAt = performance.now()
+      }
+      const last = current.controlPacket
+      if (last && message.seq === last.seq) confirmInput(current,last.version,last.directionKey,last.dash)
+    }
+  }
+  socket.onclose = () => {
+    clearTimeout(deadline)
+    if (session === current && current.controls === socket) {
+      current.controlsReady = false
+      current.inputSentAt = -Infinity
+      current.confirmedDirection = null
+      sendInput()
+    }
+  }
+}
+
+function confirmInput(current, version, directionKey, dash) {
+  if (session !== current || current.inputVersion !== version) return
+  current.confirmedDirection = directionKey
+  if (dash && dashPending === dash) dashPending = null
+}
+
 function sendInput() {
   const current = session
   if (!current?.token || game.hidden) return
@@ -1837,6 +1898,16 @@ function sendInput() {
   const seq = current.inputSeq = (current.inputSeq || 0) + 1
   current.inputSentAt = now
   if (dash) current.lastSentDash = dash.id
+  const control = current.controls
+  if (current.controlsReady && control?.readyState === WebSocket.OPEN && control.bufferedAmount < 4096) {
+    const sent = current.controlPacket
+    if (!sent || (current.controlAck || 0) >= sent.seq || now - Math.max(sent.unackedSince, current.controlAckAt || 0) < 1000) {
+      const unackedSince = sent && (current.controlAck || 0) < sent.seq ? sent.unackedSince : now
+      current.controlPacket = {seq,version,directionKey,dash,unackedSince}
+      control.send(JSON.stringify({type:'input',x,y,seq,dashId:dash?.id}))
+      return
+    }
+  }
   const params = new URLSearchParams({ room: current.room, x, y, seq })
   if (dash) {
     params.set('dash', '1')
@@ -1845,11 +1916,9 @@ function sendInput() {
   // Never wait for an older response before sending a turn or release.
   // The bounded lifetime keeps stalled heartbeats from building up.
   fetch('/input?' + params, {
-    method: 'POST', headers: { Authorization: current.token }, signal: AbortSignal.timeout(950)
+    method: 'POST', headers: { Authorization: current.token }, signal: AbortSignal.timeout(1500)
   }).then(response => {
-    if (session !== current || current.inputVersion !== version || !response.ok) return
-    current.confirmedDirection = directionKey
-    if (dash && dashPending === dash) dashPending = null
+    if (response.ok) confirmInput(current,version,directionKey,dash)
   }).catch(() => {
     // Retry the current state on the next heartbeat, not an obsolete keypress.
   })
@@ -1858,6 +1927,7 @@ function sendInput() {
 setInterval(sendInput, 35)
 for (const type of ['keydown', 'keyup']) {
   window.addEventListener(type, event => {
+    if (!session?.token || game.hidden || document.querySelector('dialog[open]')) return
     if (event.code === 'Space' && !['INPUT', 'SELECT', 'BUTTON'].includes(event.target.tagName)) {
       event.preventDefault()
       if (type === 'keydown' && !event.repeat && session?.token && !game.hidden) {
@@ -1873,6 +1943,7 @@ for (const type of ['keydown', 'keyup']) {
     if (type === 'keydown') keys.add(key)
     else keys.delete(key)
     sendInput()
+    if (!frameRequest) frameRequest = requestAnimationFrame(renderMatchFrame)
   })
 }
 function clearInput() {

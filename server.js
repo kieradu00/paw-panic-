@@ -1,5 +1,6 @@
 const iceGrid = require('./ice-grid')
 const http = require('node:http')
+const { WebSocketServer } = require('./vendor/ws')
 const { randomUUID } = require('node:crypto')
 const { readFileSync, readdirSync } = require('node:fs')
 
@@ -591,6 +592,7 @@ function attach(room, code, stream, name, avatar) {
   room.players.push(player)
   sendEvent(stream, 'joined', { slot, room: code, token: player.token, avatar })
   stream.on('close', () => {
+    player.controlSocket?.close(1000)
     room.players = room.players.filter(p => p !== player)
     if (!room.players.length) {
       rooms.delete(code)
@@ -718,7 +720,24 @@ setInterval(() => {
   }
 }, tickMs)
 
-http.createServer((req, res) => {
+// Used by both input transports; the same sequence protects against late packets.
+function applyInput(room, player, dx, dy, seq, dashId, dash) {
+  if (![-1, 0, 1].includes(dx) || ![-1, 0, 1].includes(dy) ||
+      (seq !== null && (!Number.isSafeInteger(seq) || seq < 1)) ||
+      (dashId !== null && (!Number.isSafeInteger(dashId) || dashId < 1))) return false
+  if (player.inputSeq !== undefined && (seq === null || seq <= player.inputSeq)) return true
+  if (seq !== null) player.inputSeq = seq
+  if (room.tick < 0 || room.winner !== null) return true
+  const length = Math.max(1, Math.hypot(dx, dy))
+  Object.assign(player, { dx:dx/length, dy:dy/length, inputAt:Date.now() })
+  if (dash && (dashId === null || dashId > (player.dashId || 0))) {
+    if (dashId !== null) player.dashId = dashId
+    player.dashRequested = true
+  }
+  return true
+}
+
+const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
   if (req.method === 'GET' && url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page)
@@ -839,31 +858,68 @@ http.createServer((req, res) => {
     } else {
       const dx = Number(url.searchParams.get('x'))
       const dy = Number(url.searchParams.get('y'))
-      if (![-1, 0, 1].includes(dx) || ![-1, 0, 1].includes(dy)) return res.writeHead(400).end()
       const rawSeq = url.searchParams.get('seq')
-      const seq = rawSeq === null ? null : Number(rawSeq)
       const rawDash = url.searchParams.get('dashId')
+      const seq = rawSeq === null ? null : Number(rawSeq)
       const dashId = rawDash === null ? null : Number(rawDash)
-      if ((seq !== null && (!Number.isSafeInteger(seq) || seq < 1)) ||
-          (dashId !== null && (!Number.isSafeInteger(dashId) || dashId < 1))) {
+      if (!applyInput(room, player, dx, dy, seq, dashId, url.searchParams.get('dash') === '1')) {
         return res.writeHead(400).end()
-      }
-      if (player.inputSeq !== undefined && (seq === null || seq <= player.inputSeq)) {
-        return res.writeHead(204).end()
-      }
-      if (seq !== null) player.inputSeq = seq
-      if (room.tick < 0 || room.winner !== null) return res.writeHead(204).end()
-      const length = Math.max(1, Math.hypot(dx, dy))
-      Object.assign(player, { dx: dx / length, dy: dy / length, inputAt: Date.now() })
-      if (url.searchParams.get('dash') === '1' && (dashId === null || dashId > (player.dashId || 0))) {
-        if (dashId !== null) player.dashId = dashId
-        player.dashRequested = true
       }
     }
     res.writeHead(204).end()
     return
   }
   res.writeHead(404).end()
-}).listen(Number(process.env.PORT ?? 3004), '0.0.0.0', function () {
+})
+
+// Keep lobby/snapshots on their proven stream. Send controls over one persistent
+// connection instead of paying the public proxy overhead for every key update.
+const controlSockets = new WebSocketServer({ noServer:true, maxPayload:1024, perMessageDeflate:false })
+server.on('upgrade', (req, socket, head) => {
+  let allowed = false
+  try {
+    const origin = new URL(req.headers.origin)
+    allowed = req.url === '/live-input' && origin.host === req.headers.host &&
+      (origin.protocol === 'https:' || origin.protocol === 'http:')
+  } catch {}
+  if (!allowed || controlSockets.clients.size >= 256) return socket.destroy()
+  controlSockets.handleUpgrade(req, socket, head, ws => controlSockets.emit('connection', ws))
+})
+controlSockets.on('connection', ws => {
+  let boundRoom, boundPlayer, attempts = 0, rateAt = Date.now()
+  const deadline = setTimeout(() => ws.close(1008), 4200)
+  ws.on('error', () => {})
+  ws.on('close', () => {
+    clearTimeout(deadline)
+    if (boundPlayer?.controlSocket === ws) boundPlayer.controlSocket = null
+  })
+  ws.on('message', (bytes, binary) => {
+    const now = Date.now()
+    if (now - rateAt >= 1000) { attempts = 0; rateAt = now }
+    if (binary || ++attempts > 60) return ws.close(1008)
+    let msg
+    try { msg = JSON.parse(bytes.toString()) } catch { return ws.close(1008) }
+    if (!msg || typeof msg !== 'object') return ws.close(1008)
+    if (!boundPlayer) {
+      if (msg.type !== 'bind' || typeof msg.room !== 'string' || typeof msg.token !== 'string') return ws.close(1008)
+      boundRoom = rooms.get(msg.room)
+      boundPlayer = boundRoom?.players.find(p => p.token === msg.token)
+      if (!boundPlayer) return ws.close(1008)
+      boundPlayer.controlSocket?.close(1000)
+      boundPlayer.controlSocket = ws
+      clearTimeout(deadline)
+      ws.send(JSON.stringify({ type:'ready' }))
+      return
+    }
+    if (boundPlayer.controlSocket !== ws || !boundRoom.players.includes(boundPlayer)) return ws.close(1008)
+    if (msg.type !== 'input' || !Number.isSafeInteger(msg.seq) ||
+        !applyInput(boundRoom, boundPlayer, msg.x, msg.y, msg.seq, msg.dashId ?? null, msg.dashId != null)) {
+      return ws.close(1008)
+    }
+    if (ws.bufferedAmount < 8192) ws.send(JSON.stringify({ type:'ack', seq:msg.seq }))
+  })
+})
+
+server.listen(Number(process.env.PORT ?? 3004), '0.0.0.0', function () {
   console.log('Paw Panic! http://localhost:' + this.address().port)
 })
