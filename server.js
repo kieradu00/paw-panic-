@@ -461,8 +461,8 @@ function step(room) {
       p.dashUntil = room.tick + 9
       p.dashStrikeUsed = false
     }
-    p.vx = p.vx * 0.916 + dx * 0.38 * (stunned ? 0 : pace)
-    p.vy = p.vy * 0.916 + dy * 0.38 * (stunned ? 0 : pace)
+    p.vx = p.vx * 0.875 + dx * 0.60 * (stunned ? 0 : pace)
+    p.vy = p.vy * 0.875 + dy * 0.60 * (stunned ? 0 : pace)
     p.x += p.vx
     p.y += p.vy
     if (room.map === 'boom') resolveBombObstacles(p)
@@ -478,8 +478,6 @@ function step(room) {
       const distance = Math.hypot(dx, dy)
       if (room.map==='boom') tryBombPass(room,a,b,distance)
       if (distance > radius * 2) continue
-      if (room.map==='ice' && room.tick<=v3.iceGrace) continue
-      if (room.map==='disco' && (a.protectedUntil>room.tick || b.protectedUntil>room.tick)) continue
       const nx = distance ? dx / distance : 1
       const ny = distance ? dy / distance : 0
       const overlap = (radius * 2 - distance) / 2
@@ -487,6 +485,7 @@ function step(room) {
       a.y -= ny * overlap
       b.x += nx * overlap
       b.y += ny * overlap
+      if (room.map==='disco' && (a.protectedUntil>room.tick || b.protectedUntil>room.tick)) continue
       const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
       if (closing <= 0.2) continue
       room.hit = 5

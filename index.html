@@ -960,8 +960,8 @@ function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot, others = null
     p.dashAt = tick + 15
     p.dashUntil = tick + 9
   }
-  p.vx = p.vx * 0.916 + dx * 0.38 * (stunned ? 0 : pace)
-  p.vy = p.vy * 0.916 + dy * 0.38 * (stunned ? 0 : pace)
+  p.vx = p.vx * 0.875 + dx * 0.60 * (stunned ? 0 : pace)
+  p.vy = p.vy * 0.875 + dy * 0.60 * (stunned ? 0 : pace)
   p.x += p.vx
   p.y += p.vy
   const fl = cfg?.floor, rad = cfg?.radius || 16
@@ -986,8 +986,8 @@ function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot, others = null
   } else if (map === 'ice' && tick <= 120 && simIceTileAt(p.x, p.y, cfg?.iceGrid) < 0) {
     p.x = backX; p.y = backY; p.vx = 0; p.vy = 0
   }
-  // Predict solid player-vs-player separation and bounce so local player never phases through rivals.
-  if (others && !(map === 'ice' && tick <= 120)) {
+  // Always predict solid player-vs-player separation and bounce (never phase through rivals at any time).
+  if (others) {
     const minDist = rad * 2
     for (const o of others) {
       if (!o.alive) continue
@@ -996,7 +996,7 @@ function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot, others = null
       if (dist >= minDist) continue
       const nx = dist > 0.001 ? ox / dist : 1
       const ny = dist > 0.001 ? oy / dist : 0
-      const pushOut = (minDist - dist) * 0.72
+      const pushOut = (minDist - dist) * 0.95
       p.x -= nx * pushOut
       p.y -= ny * pushOut
       const closing = (p.vx - (o.vx || 0)) * nx + (p.vy - (o.vy || 0)) * ny
@@ -1070,49 +1070,44 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
           history: [], dashConsumedId: dashPending ? dashPending.id - 1 : 0
         }
       } else {
-        // Save current rendered position so reconciliation NEVER teleports visibly
+        // Reconcile by ackSeq (exact last input sequence processed by server) so high RTT NEVER wipes in-flight movement!
         const oldVisX = pred.x + pred.errX
         const oldVisY = pred.y + pred.errY
         const hist = pred.history
-        const idx = hist.findIndex(h => h.tick === snapshot.tick)
         const baseVx = meMeta ? meMeta.vx : pred.vx
         const baseVy = meMeta ? meMeta.vy : pred.vy
         const baseDA = meMeta ? meMeta.dA : pred.dashAt
         const baseDU = meMeta ? meMeta.dU : pred.dashUntil
         const baseSU = meMeta ? meMeta.sU : pred.stunUntil
-        if (idx >= 0) {
-          const past = hist[idx]
-          const err = Math.hypot(serverMe.x - past.x, serverMe.y - past.y)
-          if (err >= 1.2) {
-            const sim = {
-              x: serverMe.x, y: serverMe.y, vx: baseVx, vy: baseVy,
-              face: serverMe.face, dashAt: baseDA, dashUntil: baseDU, stunUntil: baseSU
-            }
-            for (let i = idx + 1; i < hist.length; i++) {
-              const stepIn = hist[i]
-              simStepLocal(sim, stepIn.ix, stepIn.iy, stepIn.dash, stepIn.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot)
-              stepIn.x = sim.x; stepIn.y = sim.y
-            }
-            pred.x = sim.x; pred.y = sim.y; pred.prevX = sim.x; pred.prevY = sim.y
-            pred.vx = sim.vx; pred.vy = sim.vy; pred.face = sim.face
-            pred.dashAt = sim.dashAt; pred.dashUntil = sim.dashUntil; pred.stunUntil = sim.stunUntil
-            const dx = oldVisX - pred.x, dy = oldVisY - pred.y
-            if (Math.hypot(dx, dy) < 68) { pred.errX = dx; pred.errY = dy }
-            else { pred.errX = 0; pred.errY = 0 }
-          }
-          if (idx > 0) hist.splice(0, idx)
-        } else if (Math.hypot(serverMe.x - pred.x, serverMe.y - pred.y) > 95) {
-          // Hard resync only if massively diverged (e.g. tab backgrounded)
-          pred.x = serverMe.x; pred.y = serverMe.y; pred.prevX = serverMe.x; pred.prevY = serverMe.y
-          pred.vx = baseVx; pred.vy = baseVy; pred.face = serverMe.face
-          pred.dashAt = baseDA; pred.dashUntil = baseDU; pred.stunUntil = baseSU
-          pred.errX = 0; pred.errY = 0; pred.history = []
+        const ack = typeof ackSeq === 'number' ? ackSeq : (current.controlAck || 0)
+        // Find the last locally simulated step already acknowledged by the server (h.seq <= ack)
+        let ackIdx = -1
+        for (let i = hist.length - 1; i >= 0; i--) {
+          if (hist[i].seq <= ack) { ackIdx = i; break }
         }
-        // Gently keep pred.tick ahead of server.tick by ~half RTT
-        const wantLead = Math.max(1, Math.min(12, Math.round((current.rttMs || 280) / 2 / SIM_TICK_MS)))
-        const lead = pred.tick - snapshot.tick
-        if (lead < 1) pred.tick = snapshot.tick + wantLead
-        else if (lead > wantLead + 8) pred.tick = snapshot.tick + wantLead
+        const sim = {
+          x: serverMe.x, y: serverMe.y, vx: baseVx, vy: baseVy,
+          face: serverMe.face, dashAt: baseDA, dashUntil: baseDU, stunUntil: baseSU
+        }
+        const startReplay = ackIdx >= 0 ? ackIdx + 1 : 0
+        // Cap replay count to avoid runaway drift if a tab was frozen
+        const maxReplay = Math.min(hist.length - startReplay, 28)
+        const replayFrom = hist.length - maxReplay
+        for (let i = replayFrom; i < hist.length; i++) {
+          const stepIn = hist[i]
+          simStepLocal(sim, stepIn.ix, stepIn.iy, stepIn.dash, stepIn.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot)
+          stepIn.x = sim.x; stepIn.y = sim.y
+        }
+        const drift = Math.hypot(sim.x - pred.x, sim.y - pred.y)
+        if (drift >= 1.5) {
+          pred.x = sim.x; pred.y = sim.y; pred.prevX = sim.x; pred.prevY = sim.y
+          pred.vx = sim.vx; pred.vy = sim.vy; pred.face = sim.face
+          pred.dashAt = sim.dashAt; pred.dashUntil = sim.dashUntil; pred.stunUntil = sim.stunUntil
+          const dx = oldVisX - pred.x, dy = oldVisY - pred.y
+          if (Math.hypot(dx, dy) < 75) { pred.errX = dx; pred.errY = dy }
+          else { pred.errX = 0; pred.errY = 0 }
+        }
+        if (ackIdx > 2) hist.splice(0, ackIdx - 2)
       }
     } else if (!serverMe?.alive || snapshot.winner !== null) {
       current.pred = null
@@ -1236,7 +1231,7 @@ function renderMatchFrame(now) {
       if (doDash) pred.dashConsumedId = dashPending.id
       pred.tick++
       simStepLocal(pred, input.x, input.y, doDash, pred.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot, othersForSim)
-      pred.history.push({ tick: pred.tick, x: pred.x, y: pred.y, ix: input.x, iy: input.y, dash: doDash })
+      pred.history.push({ tick: pred.tick, seq: current.inputSeq || 0, x: pred.x, y: pred.y, ix: input.x, iy: input.y, dash: doDash })
       if (pred.history.length > 64) pred.history.shift()
     }
     const alpha = pred.acc / SIM_TICK_MS
