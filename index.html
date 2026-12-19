@@ -945,7 +945,7 @@ function simIceTileAt(x, y, grid) {
   else if (dr > ds) rr = -rq - rs
   return (Math.abs(rq) <= 3 && Math.abs(rr) <= 3 && Math.abs(rq + rr) <= 3) ? 1 : -1
 }
-function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot) {
+function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot, others = null) {
   const len = Math.max(1, Math.hypot(ix, iy))
   const dx = ix / len, dy = iy / len
   p.face = simFacing(p.face, dx, dy)
@@ -986,6 +986,34 @@ function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot) {
   } else if (map === 'ice' && tick <= 120 && simIceTileAt(p.x, p.y, cfg?.iceGrid) < 0) {
     p.x = backX; p.y = backY; p.vx = 0; p.vy = 0
   }
+  // Predict solid player-vs-player separation and bounce so local player never phases through rivals.
+  if (others && !(map === 'ice' && tick <= 120)) {
+    const minDist = rad * 2
+    for (const o of others) {
+      if (!o.alive) continue
+      const ox = o.x - p.x, oy = o.y - p.y
+      const dist = Math.hypot(ox, oy)
+      if (dist >= minDist) continue
+      const nx = dist > 0.001 ? ox / dist : 1
+      const ny = dist > 0.001 ? oy / dist : 0
+      const pushOut = (minDist - dist) * 0.72
+      p.x -= nx * pushOut
+      p.y -= ny * pushOut
+      const closing = (p.vx - (o.vx || 0)) * nx + (p.vy - (o.vy || 0)) * ny
+      if (closing <= 0.2) continue
+      if (map === 'ice' && p.dashUntil > tick && closing >= 2.8) {
+        // Match server iceDashCollision attacker recoil feel
+        const toward = p.vx * nx + p.vy * ny
+        p.vx -= nx * (toward - 0.35)
+        p.vy -= ny * (toward - 0.35)
+      } else {
+        const impulse = map === 'ice' ? Math.min(1.05, .26 + closing * .18) : Math.min(5, 0.8 + closing * 0.44)
+        const recoil = p.dashUntil > tick ? 0.55 : 1
+        p.vx -= nx * impulse * recoil
+        p.vy -= ny * impulse * recoil
+      }
+    }
+  }
 }
 
 function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
@@ -1005,7 +1033,7 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
       current.snapBuffer = []
       current.renderTick = snapshot.tick
       current.pred = null
-      current.interpDelay = 5
+      current.interpDelay = 2.5
       if (previous?.map !== snapshot.map || snapshot.tick < 0) current.localDashAt = undefined
     }
     // Store snapshots by server tick so burst arrivals (e.g. 350ms stall + 5 packets at 0ms) play back smoothly!
@@ -1014,15 +1042,15 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
       buf.push({ tick: snapshot.tick, players: snapshot.players, hit: snapshot.hit })
       if (buf.length > 36) buf.splice(0, buf.length - 36)
     }
-    if (current.renderTick === undefined || snapshot.tick - current.renderTick > 14 || snapshot.tick < current.renderTick) {
-      current.renderTick = Math.max(0, snapshot.tick - (current.interpDelay || 5))
+    if (current.renderTick === undefined || snapshot.tick - current.renderTick > 12 || snapshot.tick < current.renderTick) {
+      current.renderTick = Math.max(0, snapshot.tick - (current.interpDelay || 2.5))
     }
-    // Adapt jitter buffer gently when packet spacing spikes
+    // Adapt jitter buffer gently while keeping rivals close to real time
     const elapsed = now - (current.receivedAt ?? now)
-    if (!newRound && elapsed > 140 && elapsed < 900) {
-      current.interpDelay = Math.min(8, (current.interpDelay || 5) + 0.5)
-    } else if (!newRound && elapsed > 20 && elapsed < 100) {
-      current.interpDelay = Math.max(4.5, (current.interpDelay || 5) - 0.05)
+    if (!newRound && elapsed > 160 && elapsed < 900) {
+      current.interpDelay = Math.min(4.5, (current.interpDelay || 2.5) + 0.35)
+    } else if (!newRound && elapsed > 20 && elapsed < 110) {
+      current.interpDelay = Math.max(2.0, (current.interpDelay || 2.5) - 0.05)
     }
 
     // Reconcile local player prediction against authoritative server state
@@ -1152,7 +1180,7 @@ function renderMatchFrame(now) {
   let sA = null, sB = null
   if (running && buf.length >= 2) {
     const latestTick = buf[buf.length - 1].tick
-    const targetTick = latestTick - (current.interpDelay || 5)
+    const targetTick = latestTick - (current.interpDelay || 2.5)
     let rt = (current.renderTick ?? targetTick) + dt / SIM_TICK_MS
     // Gently pull renderTick toward targetTick without jumping
     const drift = targetTick - rt
@@ -1171,6 +1199,29 @@ function renderMatchFrame(now) {
     }
   }
 
+  // Compute interpolated remote positions & velocities first so local prediction collides solidly with rivals
+  const remotePos = new Map()
+  const othersForSim = []
+  for (const player of snapshot.players) {
+    if (player.slot === current.slot) continue
+    let rx = player.x, ry = player.y, rvx = 0, rvy = 0, rface = player.face
+    if (sA && sB) {
+      const pA = sA.players.find(c => c.slot === player.slot)
+      const pB = sB.players.find(c => c.slot === player.slot)
+      if (pA && pB && pA.alive && pB.alive && !(snapshot.map === 'boom' && pA.hits !== pB.hits)) {
+        const span = Math.max(1, sB.tick - sA.tick)
+        const t = Math.max(0, Math.min(1.3, (current.renderTick - sA.tick) / span))
+        rx = pA.x + (pB.x - pA.x) * t
+        ry = pA.y + (pB.y - pA.y) * t
+        rvx = (pB.x - pA.x) / span
+        rvy = (pB.y - pA.y) / span
+        rface = pB.face
+      }
+    }
+    remotePos.set(player.slot, { x: rx, y: ry, face: rface })
+    if (player.alive) othersForSim.push({ x: rx, y: ry, vx: rvx, vy: rvy, alive: true })
+  }
+
   // 2. Step TRUE local physics prediction at fixed 30Hz with smooth sub-tick rendering
   let localDraw = null
   const pred = current.pred
@@ -1184,12 +1235,12 @@ function renderMatchFrame(now) {
       const doDash = Boolean(dashPending && dashPending.id > pred.dashConsumedId)
       if (doDash) pred.dashConsumedId = dashPending.id
       pred.tick++
-      simStepLocal(pred, input.x, input.y, doDash, pred.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot)
+      simStepLocal(pred, input.x, input.y, doDash, pred.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot, othersForSim)
       pred.history.push({ tick: pred.tick, x: pred.x, y: pred.y, ix: input.x, iy: input.y, dash: doDash })
       if (pred.history.length > 64) pred.history.shift()
     }
     const alpha = pred.acc / SIM_TICK_MS
-    const decay = Math.exp(-dt / 90)
+    const decay = Math.exp(-dt / 60)
     pred.errX *= decay
     pred.errY *= decay
     if (Math.abs(pred.errX) < 0.05) pred.errX = 0
@@ -1209,15 +1260,8 @@ function renderMatchFrame(now) {
       return { ...player, x: localDraw.x, y: localDraw.y, face: localDraw.face,
         dashing: localDraw.dashing || player.dashing, dashReadyFlash: player.dashReadyFlash || localDash }
     }
-    if (sA && sB) {
-      const pA = sA.players.find(c => c.slot === player.slot)
-      const pB = sB.players.find(c => c.slot === player.slot)
-      if (pA && pB && pA.alive && pB.alive && !(snapshot.map === 'boom' && pA.hits !== pB.hits)) {
-        const span = Math.max(1, sB.tick - sA.tick)
-        const t = Math.max(0, Math.min(1.4, (current.renderTick - sA.tick) / span))
-        return { ...player, x: pA.x + (pB.x - pA.x) * t, y: pA.y + (pB.y - pA.y) * t, face: pB.face }
-      }
-    }
+    const rp = remotePos.get(player.slot)
+    if (rp) return { ...player, x: rp.x, y: rp.y, face: rp.face }
     return player
   })
   current.displayPlayers = shown
