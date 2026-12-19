@@ -391,6 +391,9 @@
   #help details {margin-top:12px;font-size:.88em}
   #waiting-title {left:36%;width:28%;height:13%;font-size:clamp(10px,2.4cqw,38px);background-size:100% 100%}
   .waiting #lobby-status {top:14%;color:#fff7e2}
+  #continue-without-art { position:absolute; top:27%; left:50%; transform:translateX(-50%); z-index:4;
+    background:#5a3d7e; color:#fff5df; border:2px solid #f3cd83; border-radius:1em; padding:.55em 1em;
+    font:700 clamp(11px,1.45cqw,22px)/1.25 system-ui,sans-serif; }
   .match-tag {border-radius:2em;background:#d3f0b2;color:#234625}
   .match-tag.pending {background:#ffdfae;color:#75452d}
   .waiting-paw {filter:grayscale(1);opacity:.38;font-size:clamp(8px,4cqw,68px)}
@@ -520,6 +523,7 @@
     <img class="waiting-logo" src="/assets/home/logo.png?v=3" alt="Paw Panic!">
     <h2 id="waiting-title">Quick Match</h2>
     <p id="lobby-status" role="status"></p>
+    <button type="button" id="continue-without-art" hidden>Continue without opening art</button>
     <div class="waiting-players"></div>
     <button type="button" id="copy-code" aria-label="Copy room code" hidden>
       <span>Room Code: <strong id="room-code-value"></strong></span>
@@ -543,6 +547,7 @@ const lobby = document.querySelector('#lobby')
 const game = document.querySelector('#game')
 const finalScreen = document.querySelector('#final-screen')
 const lobbyStatus = document.querySelector('#lobby-status')
+const continueWithoutArt = document.querySelector('#continue-without-art')
 const cancel = document.querySelector('#cancel')
 const status = document.querySelector('#status')
 const challenge = document.querySelector('#challenge')
@@ -774,6 +779,7 @@ function showWaitingPlayers(players) {
 
 function closeSession(message = '') {
   pawAudio.change('home')
+  session?.cancelOpening?.()
   clearInterval(session?.queueClock)
   clearTimeout(session?.resultWarmTimer)
   session?.controls?.close()
@@ -826,6 +832,40 @@ document.querySelector('#join-room').onsubmit = event => {
   connect('friends', { action: 'join', code })
 }
 
+function awaitOpeningArtwork(current,opening=warmLockedRound(1)) {
+  if(current.awaitingOpening)return current.awaitingOpening
+  lobbyStatus.textContent='Preparing the opening artwork…'
+  const wait = new Promise(resolve=>{
+    let finished=false
+    const offer=()=>{
+      if(finished||session!==current)return
+      lobbyStatus.textContent='The opening artwork is taking longer to load.'
+      continueWithoutArt.hidden=false
+    }
+    const timer=setTimeout(offer,13000)
+    const finish = value => {
+      if(finished)return
+      finished=true
+      clearTimeout(timer)
+      current.cancelOpening=null
+      continueWithoutArt.hidden=true
+      continueWithoutArt.onclick=null
+      resolve(value)
+    }
+    current.cancelOpening=()=>finish(false)
+    continueWithoutArt.onclick=()=>finish(true)
+    opening.then(bundle=>bundle?finish(true):offer(),offer)
+  })
+  current.awaitingOpening=wait
+  wait.finally(()=>{if(current.awaitingOpening===wait)current.awaitingOpening=null})
+  return wait
+}
+function warmFirstArena() {
+  warmArena('ice')
+  warmGamePortraits()
+  for(const avatar of rosterIds)if(avatar!=='kiko')loadHomePortrait(avatar)
+}
+
 async function connect(mode, options = {}) {
   pawAudio.unlock()
   const name = nameField.value.trim()
@@ -839,14 +879,11 @@ async function connect(mode, options = {}) {
   document.activeElement?.blur()
   const opening=warmLockedRound(1)
   if(mode!=='friends'){
-    // Do not start a solo/queue countdown while the browser is still fetching its cover.
-    // A missing file must not prevent the player from starting a game.
-    await Promise.race([opening,new Promise(resolve=>setTimeout(resolve,6500))])
-    if(session!==current)return
+    if(!await awaitOpeningArtwork(current,opening) || session!==current)return
+    warmFirstArena()
+  } else {
+    opening.then(bundle=>{if(bundle && session===current)warmFirstArena()})
   }
-  warmArena('ice')
-  warmGamePortraits()
-  for(const avatar of rosterIds)if(avatar!=='kiko')loadHomePortrait(avatar)
   lobbyStatus.textContent=mode==='queue'?'Finding players…':'Connecting…'
   showWaitingPlayers([{name:name||'You',avatar:selected}])
   const params=new URLSearchParams({...options,name,avatar:selected})
@@ -856,7 +893,7 @@ async function connect(mode, options = {}) {
     const room = JSON.parse(event.data)
     current.privateRoom = room
     paintWaitingLayout('friends',room)
-    lobbyStatus.textContent = room.players.length + '/4 players' + (room.canStart ? ' · AI fills open seats' : ' · Waiting for guests to ready up')
+    if(!current.awaitingOpening) lobbyStatus.textContent = room.players.length + '/4 players' + (room.canStart ? ' · AI fills open seats' : ' · Waiting for guests to ready up')
     showWaitingPlayers(room.players)
     copyCode.disabled = !navigator.clipboard
   })
@@ -923,16 +960,20 @@ copyCode.onclick = async () => {
   copyFeedbackTimer = setTimeout(()=>{feedback.textContent=''},1200)
 }
 startRoom.onclick = async () => {
-  const room = session?.privateRoom
-  if (!room?.host) return
+  const current=session,room=current?.privateRoom
+  if (!room?.host || current.startPending) return
+  current.startPending=true
   startRoom.disabled = true
+  if(!await awaitOpeningArtwork(current) || session!==current)return
+  warmFirstArena()
   try {
     const response = await fetch('/friends/start?code=' + room.code, {
       method: 'POST', headers: { Authorization: room.token }
     })
     if (!response.ok) throw new Error('Unable to start')
   } catch {
-    if (session?.privateRoom === room) {
+    current.startPending=false
+    if (session?.privateRoom?.code === room.code) {
       startRoom.disabled = false
       lobbyStatus.textContent = 'Could not start room ' + room.code + '. Try again.'
     }
@@ -2026,5 +2067,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=3"></script>
+<script src="/followup-ui.js?r=4"></script>
 </html>

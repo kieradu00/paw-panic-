@@ -472,24 +472,31 @@ function paintWaitingLayout(mode, room = null) {
   uiButton(cancel,'Cancel',1350,30,185)
   if (room) copyCode.querySelector('#room-code-value').textContent = room.code
   uiBox(copyCode,654,173,292,52)
-  uiButton(readyButton,room?.ready?'Unready':'Ready',435,745,320)
-  uiButton(startRoom,'Start Match',625,745,350,Boolean(room?.canStart))
+  uiButton(readyButton,room?.ready?'Unready':'Ready',435,745,320,!session?.readyPending)
+  uiButton(startRoom,'Start Match',625,745,350,Boolean(room?.canStart&&!session?.startPending))
   copyCode.hidden = !room
   readyButton.hidden = !room || room.host
   startRoom.hidden = !room?.host
 }
 
 readyButton.onclick = async () => {
-  const room = session?.privateRoom
-  if (!room || room.host) return
+  const current=session,room=current?.privateRoom
+  if (!room || room.host || current.readyPending) return
+  current.readyPending=true
   readyButton.disabled = true
+  if(!room.ready){
+    if(!await awaitOpeningArtwork(current) || session!==current)return
+    warmFirstArena()
+  }
   try {
     const response = await fetch('/friends/ready?code='+room.code+'&ready='+Number(!room.ready),
       {method:'POST',headers:{Authorization:room.token}})
     if (!response.ok) throw Error()
   } catch {
     lobbyStatus.textContent = 'Could not change your ready status.'
-    readyButton.disabled = false
+  } finally {
+    current.readyPending=false
+    if(session===current)readyButton.disabled=false
   }
 }
 playAgain.onclick = async () => {
