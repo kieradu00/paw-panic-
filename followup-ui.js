@@ -1,17 +1,17 @@
 const followupArt = {
   "results/background": [
-    "assets/ui/followup/results/background.webp?v=4",
-    1280,
-    720,
+    "assets/ui/followup/results/background.webp?v=5",
+    1672,
+    941,
     [
       0.0,
       0.0,
-      1280.0,
-      720.0
+      1672.0,
+      941.0
     ]
   ],
   "results/match_complete_title": [
-    "assets/ui/followup/results/match_complete_title.webp?v=4",
+    "assets/ui/followup/results/match_complete_title.webp?v=5",
     720,
     240,
     [
@@ -22,7 +22,7 @@ const followupArt = {
     ]
   ],
   "results/standings_panel": [
-    "assets/ui/followup/results/standings_panel.webp?v=4",
+    "assets/ui/followup/results/standings_panel.webp?v=5",
     640,
     457,
     [
@@ -33,7 +33,7 @@ const followupArt = {
     ]
   ],
   "results/winner_podium": [
-    "assets/ui/followup/results/winner_podium.webp?v=4",
+    "assets/ui/followup/results/winner_podium.webp?v=5",
     720,
     240,
     [
@@ -44,7 +44,7 @@ const followupArt = {
     ]
   ],
   "room/player_card": [
-    "assets/ui/followup/room/player_card.webp?v=4",
+    "assets/ui/followup/room/player_card.webp?v=5",
     427,
     640,
     [
@@ -55,7 +55,7 @@ const followupArt = {
     ]
   ],
   "shared/button_gold": [
-    "assets/ui/followup/shared/button_gold.webp?v=4",
+    "assets/ui/followup/shared/button_gold.webp?v=5",
     512,
     171,
     [
@@ -66,7 +66,7 @@ const followupArt = {
     ]
   ],
   "shared/button_purple": [
-    "assets/ui/followup/shared/button_purple.webp?v=4",
+    "assets/ui/followup/shared/button_purple.webp?v=5",
     512,
     171,
     [
@@ -77,95 +77,95 @@ const followupArt = {
     ]
   ],
   "logo": [
-    "assets/home/logo.webp?v=4",
-    640,
-    427,
+    "assets/home/logo.webp?v=5",
+    1024,
+    683,
     [
-      46.67,
-      67.14,
-      603.33,
-      357.78
+      74.67,
+      107.39,
+      965.33,
+      572.28
     ]
   ],
   "home-podium": [
-    "assets/home/podium.webp?v=4",
-    640,
-    320,
+    "assets/home/podium.webp?v=5",
+    1024,
+    512,
     [
-      59.17,
-      60.25,
-      580.47,
-      266.61
+      94.67,
+      96.4,
+      928.76,
+      426.57
     ]
   ],
   "kiko": [
-    "assets/home/kiko.webp?v=4",
-    640,
-    585,
+    "assets/home/kiko.webp?v=5",
+    1024,
+    936,
     [
-      100.49,
-      49.77,
-      553.66,
-      524.99
+      160.78,
+      79.63,
+      885.85,
+      839.98
     ]
   ],
   "capy": [
-    "assets/home/capy.webp?v=4",
-    640,
-    585,
+    "assets/home/capy.webp?v=5",
+    1024,
+    936,
     [
-      136.59,
-      56.6,
-      471.71,
-      512.79
+      218.54,
+      90.56,
+      754.73,
+      820.46
     ]
   ],
   "pingu": [
-    "assets/home/pingu.webp?v=4",
-    585,
-    640,
+    "assets/home/pingu.webp?v=5",
+    936,
+    1024,
     [
-      98.56,
-      58.05,
-      486.93,
-      575.61
+      157.69,
+      92.88,
+      779.09,
+      920.98
     ]
   ],
   "momo": [
-    "assets/home/momo.webp?v=4",
-    640,
-    632,
+    "assets/home/momo.webp?v=5",
+    1024,
+    1011,
     [
-      129.83,
-      53.77,
-      518.29,
-      567.58
+      207.72,
+      86.01,
+      829.26,
+      907.95
     ]
   ],
   "ducky": [
-    "assets/home/ducky.webp?v=4",
-    640,
-    631,
+    "assets/home/ducky.webp?v=5",
+    1024,
+    1010,
     [
-      90.7,
-      47.6,
-      549.3,
-      572.26
+      145.13,
+      76.2,
+      878.87,
+      915.97
     ]
   ],
   "shark": [
-    "assets/home/shark.webp?v=4",
-    640,
-    573,
+    "assets/home/shark.webp?v=5",
+    1024,
+    917,
     [
-      117.29,
-      56.0,
-      531.4,
-      510.25
+      187.66,
+      89.61,
+      850.24,
+      816.57
     ]
   ],
   "back_to_lobby": [
-    "assets/ui/playtest_v3/back_to_lobby.webp?v=4",
+    "assets/ui/playtest_v3/back_to_lobby.webp?v=5",
     480,
     160,
     [
@@ -176,7 +176,7 @@ const followupArt = {
     ]
   ],
   "music_on": [
-    "assets/ui/playtest_v3/music_on.webp?v=4",
+    "assets/ui/playtest_v3/music_on.webp?v=5",
     256,
     253,
     [
@@ -187,7 +187,7 @@ const followupArt = {
     ]
   ],
   "music_off": [
-    "assets/ui/playtest_v3/music_off.webp?v=4",
+    "assets/ui/playtest_v3/music_off.webp?v=5",
     256,
     171,
     [
@@ -198,7 +198,7 @@ const followupArt = {
     ]
   ],
   "bomb_status_frame": [
-    "assets/ui/playtest_v3/bomb_status_frame.webp?v=4",
+    "assets/ui/playtest_v3/bomb_status_frame.webp?v=5",
     480,
     160,
     [
@@ -209,7 +209,7 @@ const followupArt = {
     ]
   ],
   "bomb_alert_rays": [
-    "assets/ui/playtest_v3/bomb_alert_rays.webp?v=4",
+    "assets/ui/playtest_v3/bomb_alert_rays.webp?v=5",
     480,
     320,
     [
@@ -220,7 +220,7 @@ const followupArt = {
     ]
   ],
   "run_puff": [
-    "assets/ui/playtest_v3/run_puff.webp?v=4",
+    "assets/ui/playtest_v3/run_puff.webp?v=5",
     480,
     240,
     [
@@ -231,7 +231,7 @@ const followupArt = {
     ]
   ],
   "safe_marker": [
-    "assets/ui/playtest_v3/safe_marker.webp?v=4",
+    "assets/ui/playtest_v3/safe_marker.webp?v=5",
     256,
     253,
     [
@@ -293,13 +293,13 @@ const waitingStage = document.querySelector('#waiting-stage')
 const warmedResultArt = new Map()
 function warmResultArt() {
   for (const path of [
-    '/assets/ui/followup/results/background.webp?v=4',
-    '/assets/ui/followup/results/match_complete_title.webp?v=4',
-    '/assets/ui/followup/results/standings_panel.webp?v=4',
-    '/assets/ui/followup/results/winner_podium.webp?v=4',
-    '/assets/ui/followup/shared/button_gold.webp?v=4',
-    '/assets/ui/followup/shared/button_purple.webp?v=4',
-    '/assets/hud/leader_row.webp?v=4'
+    '/assets/ui/followup/results/background.webp?v=5',
+    '/assets/ui/followup/results/match_complete_title.webp?v=5',
+    '/assets/ui/followup/results/standings_panel.webp?v=5',
+    '/assets/ui/followup/results/winner_podium.webp?v=5',
+    '/assets/ui/followup/shared/button_gold.webp?v=5',
+    '/assets/ui/followup/shared/button_purple.webp?v=5',
+    '/assets/hud/leader_row.webp?v=5'
   ]) {
     if (warmedResultArt.has(path)) continue
     const image = new Image()
@@ -365,7 +365,7 @@ function paintFinal(tournament, players, slot) {
     const center = 270 + [ .307,.484,.66,.835 ][index]*505
     if (leader && index===0) {
       const row = new Image()
-      row.src='/assets/hud/leader_row.webp?v=4'
+      row.src='/assets/hud/leader_row.webp?v=5'
       row.alt=''
       row.className='followup-art full-standings-row'
       const paintLeader = () => {
@@ -377,10 +377,10 @@ function paintFinal(tournament, players, slot) {
     }
     const avatar = new Image()
     avatar.className='followup-art'
-    avatar.src='/assets/home/avatar_'+(player.avatar||'kiko')+'.webp?v=4'
+    avatar.src='/assets/home/avatar_'+(player.avatar||'kiko')+'.webp?v=5'
     avatar.alt=''
     const badge = new Image()
-    badge.src='/assets/hud/rank_badge.webp?v=4'
+    badge.src='/assets/hud/rank_badge.webp?v=5'
     badge.className='followup-art'
     badge.alt=''
     badge.style.filter=['hue-rotate(155deg) saturate(1.4) brightness(1.25)','grayscale(1)','hue-rotate(105deg)',''][rank(player)-1]

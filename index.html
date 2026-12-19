@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paw Panic! · Three-Round Party Match</title>
-<link rel="preload" as="image" href="/assets/home/background.webp?v=4" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/home/background.webp?v=5" fetchpriority="high">
 <style>
   * { box-sizing: border-box }
   body { margin: 0; background: #101d2a; color: #eef7ff; font: 16px system-ui }
@@ -13,7 +13,8 @@
   input, button, select { padding: 8px 12px; font: inherit; border-radius: 6px; border: 0 }
   input { width: 140px }
   button { cursor: pointer; background: #b7e5ff; color: #101d2a }
-  canvas { width: 100%; display: block; border-radius: 8px; background: #173a53 }
+  canvas { width: 100%; display: block; border-radius: 8px; background: #110d24 }
+  canvas:focus, canvas:focus-visible { outline: none }
   #status { min-height: 24px }
   .roster { flex: 1 1 100%; border: 0; padding: 4px 0 7px; margin: 0 }
   .roster legend { padding: 0; margin-bottom: 6px }
@@ -48,7 +49,7 @@
     background:#92658b linear-gradient(160deg,#66449a,#a46195 60%,#df8e8c) center / cover;
     display:grid; place-items:center;
   }
-  #lobby[data-home-background] { background-image:url('/assets/home/background.webp?v=4') }
+  #lobby[data-home-background] { background-image:url('/assets/home/background.webp?v=5') }
   .home-layout img[data-home-decode]:not([data-home-ready]) { visibility:hidden }
   .home-mode-label { position:absolute; inset:4% 0; display:grid; place-items:center;
     border:2px solid #fff0ad; border-radius:1em; box-shadow:0 3px 0 #24153299;
@@ -256,15 +257,15 @@
     display:grid; place-items:center; translate:none; border-radius:0; overflow:clip;
     background:#31204e center/cover no-repeat;
   }
-  #final-screen { background-image:url('/assets/ui/followup/results/background.webp?v=4') }
-  .waiting.followup-screen { background-image:url('/assets/home/background.webp?v=4') }
+  #final-screen { background-image:url('/assets/ui/followup/results/background.webp?v=5') }
+  .waiting.followup-screen { background-image:url('/assets/home/background.webp?v=5') }
   .followup-stage { width:min(100vw,177.77svh); aspect-ratio:16/9; position:relative; container-type:inline-size }
   .followup-stage .followup-art { position:absolute; display:block; max-width:none; object-fit:contain; pointer-events:none }
   .followup-text,.followup-button { position:absolute; display:grid; place-items:center; padding:0 .4em; text-align:center;
     font:800 clamp(7px,1.7cqw,29px)/1.1 'Arial Rounded MT Bold',system-ui,sans-serif;
     color:#fff5ff; overflow:hidden; }
   .followup-title { font-size:clamp(9px,2.4cqw,39px); text-shadow:0 2px #402653 }
-  .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.webp?v=4') center/106% auto no-repeat }
+  .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.webp?v=5') center/106% auto no-repeat }
   #final-screen .result-title-fallback { font-size:clamp(14px,4cqw,64px); color:#fff0c4; text-shadow:0 2px #36204e; }
   #final-screen .result-panel-fallback { position:absolute; border-radius:2cqw; background:#492f67; border:2px solid #c29ae4; }
   #final-screen .result-podium-fallback { position:absolute; border-radius:2cqw; background:linear-gradient(180deg,#76558d,#48305f); border:2px solid #bd93db; }
@@ -277,8 +278,8 @@
   .followup-points { justify-items:end; font-variant-numeric:tabular-nums }
   .followup-placement { text-shadow:0 2px 3px #201137; }
   .followup-small { font-size:clamp(6px,1cqw,17px) }
-  .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=4') center/109% auto no-repeat; }
-  .followup-count,#start-room,#play-again { background-image:url('/assets/ui/followup/shared/button_gold.webp?v=4'); color:#48264a; }
+  .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=5') center/109% auto no-repeat; }
+  .followup-count,#start-room,#play-again { background-image:url('/assets/ui/followup/shared/button_gold.webp?v=5'); color:#48264a; }
   .followup-button { border:0; border-radius:2em; cursor:pointer; }
   .followup-button:enabled:hover { filter:brightness(1.13) }
   .followup-button:focus-visible { outline:2px solid #fff4ad }
@@ -307,7 +308,7 @@
   #bomb-status #bomb-text { position:absolute; left:26%; right:6%; top:13%; height:74%; display:grid; place-items:center;
     text-align:center; white-space:pre-line; overflow:hidden; font:850 clamp(8px,1.35vw,25px)/1.15 system-ui; }
   .color-view #ice-timer { left:50% }
-  .v3-return { background-image:url('/assets/ui/playtest_v3/back_to_lobby.webp?v=4') !important; color:transparent !important; }
+  .v3-return { background-image:url('/assets/ui/playtest_v3/back_to_lobby.webp?v=5') !important; color:transparent !important; }
   :is(.ice-view,.color-view,.bomb-view) #leave .ice-button-art { left:50%; top:50%; width:105.4%; translate:-49.65% -51.04%; }
   :is(.ice-view,.color-view,.bomb-view) #leave span { opacity:0; }
   #ice-stats .ice-score-row { grid-template-columns:1.35em 1.8em minmax(0,1fr) 2em; }
@@ -344,7 +345,7 @@
     top:calc(50% + min(42.89svh,24.13vw)); bottom:auto; translate:0 -50%;
   }
   #outcome-stage #play-again,#outcome-stage #return {
-    background:#ffdc8d url('/assets/ui/followup/shared/button_gold.webp?v=4') center/109% auto no-repeat;
+    background:#ffdc8d url('/assets/ui/followup/shared/button_gold.webp?v=5') center/109% auto no-repeat;
     color:#48264a; font-size:clamp(9px,1.85cqw,31px);
   }
   .followup-stage .transition-thumbnail { border-radius:24px; box-shadow:0 0 0 5px #fff3dc,0 6px 15px #47294f88; }
@@ -372,8 +373,8 @@
   dialog h2,dialog h3 {text-align:center;margin:0 0 12px}
   dialog .dialog-close {position:absolute;right:13px;top:11px;margin:0}
   .dialog-close button {border-radius:50%;width:32px;height:32px;padding:0;background:#7846ac;color:#fff;font-size:23px}
-  .dialog-action {min-height:48px;color:white;background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=4') center/100% 100% no-repeat}
-  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('/assets/ui/followup/shared/button_gold.webp?v=4');background-size:contain}
+  .dialog-action {min-height:48px;color:white;background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=5') center/100% 100% no-repeat}
+  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('/assets/ui/followup/shared/button_gold.webp?v=5');background-size:contain}
   .dialog-divider {display:flex;align-items:center;gap:12px;margin:10px 0}
   .dialog-divider::before,.dialog-divider::after {content:"";flex:1;height:1px;background:#d6b7e9}
   #join-room {display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px}
@@ -419,27 +420,27 @@
 <main>
 <section id="lobby">
   <form class="home-layout">
-    <div class="home-logo"><img data-home-decode fetchpriority="high" src="/assets/home/logo.webp?v=4" alt="Paw Panic!"></div>
+    <div class="home-logo"><img data-home-decode fetchpriority="high" src="/assets/home/logo.webp?v=5" alt="Paw Panic!"></div>
     <div class="utilities">
       <button class="art-button utility-button" type="button" data-dialog="help">
-        <img src="/assets/home/top_button_bg.webp?v=4" data-art="top_button_bg" data-home-decode alt="">
-        <span class="utility-icon book"><img data-home-decode src="/assets/home/icon_book.webp?v=4" alt=""></span>
+        <img src="/assets/home/top_button_bg.webp?v=5" data-art="top_button_bg" data-home-decode alt="">
+        <span class="utility-icon book"><img data-home-decode src="/assets/home/icon_book.webp?v=5" alt=""></span>
         <span>How to Play</span>
       </button>
       <span id="home-music"></span>
     </div>
     <div class="showcase">
-      <img class="pedestal" data-home-decode src="/assets/home/podium.webp?v=4" alt="">
-        <img class="hero" data-home-decode fetchpriority="high" src="/assets/home/kiko.webp?v=4" alt="Kiko">
+      <img class="pedestal" data-home-decode src="/assets/home/podium.webp?v=5" alt="">
+        <img class="hero" data-home-decode fetchpriority="high" src="/assets/home/kiko.webp?v=5" alt="Kiko">
     </div>
-    <img class="choose-guide" data-home-decode src="/assets/home/clean/choose_character.webp?v=4" alt="Choose your character">
+    <img class="choose-guide" data-home-decode src="/assets/home/clean/choose_character.webp?v=5" alt="Choose your character">
     <label class="nickname" for="name">Nickname
       <input id="name" maxlength="16" placeholder="Your nickname" autocomplete="nickname">
     </label>
     <div class="home-modes">
-      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="/assets/home/quick_match.webp?v=4" alt="" data-art="quick_match" data-home-decode fetchpriority="high"><span class="home-mode-label gold" aria-hidden="true">Quick Match</span></button>
-      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="/assets/home/friends.webp?v=4" alt="" data-art="friends" data-home-decode fetchpriority="high"><span class="home-mode-label" aria-hidden="true">Play with Friends</span></button>
-      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="/assets/home/solo.webp?v=4" alt="" data-art="solo" data-home-decode fetchpriority="high"><span class="home-mode-label blue" aria-hidden="true">Solo Challenge</span></button>
+      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="/assets/home/quick_match.webp?v=5" alt="" data-art="quick_match" data-home-decode fetchpriority="high"><span class="home-mode-label gold" aria-hidden="true">Quick Match</span></button>
+      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="/assets/home/friends.webp?v=5" alt="" data-art="friends" data-home-decode fetchpriority="high"><span class="home-mode-label" aria-hidden="true">Play with Friends</span></button>
+      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="/assets/home/solo.webp?v=5" alt="" data-art="solo" data-home-decode fetchpriority="high"><span class="home-mode-label blue" aria-hidden="true">Solo Challenge</span></button>
     </div>
     <div class="picker" aria-label="Choose your character"></div>
 
@@ -448,11 +449,11 @@
 <dialog id="help" aria-labelledby="help-title">
   <form method="dialog" class="dialog-close"><button aria-label="Close">×</button></form>
   <h2 id="help-title">How to Play</h2>
-  <div class="help-controls"><img loading="lazy" src="/assets/hud/controls.webp?v=4" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
+  <div class="help-controls"><img loading="lazy" src="/assets/hud/controls.webp?v=5" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
   <div class="help-maps">
-    <article><img loading="lazy" src="/assets/maps/ice/tiles/ice_normal.webp?v=4" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
-    <article><img loading="lazy" src="/assets/maps/color_dance/tiles/tile_pink.webp?v=4" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
-    <article><img loading="lazy" src="/assets/maps/bomb_pass/props/bomb.webp?v=4" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
+    <article><img loading="lazy" src="/assets/maps/ice/tiles/ice_normal.webp?v=5" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
+    <article><img loading="lazy" src="/assets/maps/color_dance/tiles/tile_pink.webp?v=5" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
+    <article><img loading="lazy" src="/assets/maps/bomb_pass/props/bomb.webp?v=5" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
   </div>
   <details><summary>Music Credits</summary>
     <p>Music excerpts by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>.
@@ -480,33 +481,33 @@
   <div class="viewport">
     <canvas tabindex="-1" width="640" height="400" aria-label="Match arena"></canvas>
     <div class="hud">
-      <img class="ice-hud-logo" data-arena="all" data-arena-src="/assets/home/logo.webp?v=4" alt="Paw Panic!">
+      <img class="ice-hud-logo" data-arena="all" data-arena-src="/assets/home/logo.webp?v=5" alt="Paw Panic!">
       <div class="hud-info"><p id="challenge"></p><p id="status"></p></div>
-      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="/assets/ui/playtest_v3/back_to_lobby.webp?v=4" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
+      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="/assets/ui/playtest_v3/back_to_lobby.webp?v=5" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
     </div>
     <aside id="ice-stats" class="ice-art" aria-label="Tournament scores" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="/assets/hud/leaderboard_panel.webp?v=4" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="/assets/hud/leaderboard_panel.webp?v=5" alt="">
       <div id="ice-score-rows"></div>
     </aside>
-    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="/assets/hud/ice_title.webp?v=4" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
+    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="/assets/hud/ice_title.webp?v=5" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
     <div id="ice-timer" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="/assets/hud/timer_frame.webp?v=4" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="/assets/hud/timer_frame.webp?v=5" alt="">
       <span id="ice-clock"></span>
     </div>
     <div id="ice-round" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="/assets/hud/round_frame.webp?v=4" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="/assets/hud/round_frame.webp?v=5" alt="">
       <span id="ice-round-text" class="ice-hud-text"></span>
     </div>
     <aside id="ice-controls" class="ice-art" aria-label="WASD to move. Space to dash and push." hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="/assets/hud/controls.webp?v=4" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="/assets/hud/controls.webp?v=5" alt="">
     </aside>
-    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/color_title.webp?v=4" alt="Color Dance"></div>
+    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/color_title.webp?v=5" alt="Color Dance"></div>
     <div id="color-target" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/target_frame.webp?v=4" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/target_frame.webp?v=5" alt="">
       <span id="color-target-swatch" aria-hidden="true"></span><span id="color-target-text"></span>
     </div>
-    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="/assets/maps/bomb_pass/hud/title.webp?v=4" alt="Bomb Pass"></div>
-    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="/assets/ui/playtest_v3/bomb_status_frame.webp?v=4" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
+    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="/assets/maps/bomb_pass/hud/title.webp?v=5" alt="Bomb Pass"></div>
+    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="/assets/ui/playtest_v3/bomb_status_frame.webp?v=5" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
     <div id="color-intro" class="ice-art" hidden>Stand on the target color!<strong id="color-intro-count"></strong></div>
     <section id="round-results" hidden></section>
     <div id="late-rule" hidden></div>
@@ -520,7 +521,7 @@
 </div></section>
 <section class="waiting followup-screen" hidden>
   <div id="waiting-stage" class="followup-stage">
-    <img class="waiting-logo" src="/assets/home/logo.webp?v=4" alt="Paw Panic!">
+    <img class="waiting-logo" src="/assets/home/logo.webp?v=5" alt="Paw Panic!">
     <h2 id="waiting-title">Quick Match</h2>
     <p id="lobby-status" role="status"></p>
     <button type="button" id="continue-without-art" hidden>Continue without opening art</button>
@@ -536,7 +537,7 @@
   </div>
 </section>
 </main>
-<button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.webp?v=4" alt=""></button>
+<button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.webp?v=5" alt=""></button>
 <script src="/game-audio.js?r=4"></script>
 <script>
 const form = document.querySelector('.home-layout')
@@ -589,7 +590,7 @@ function warmArena(arena) {
   }
 }
 const sprites = Object.fromEntries(Object.keys(poses).map(face => {
-  const sprite = stageImage('all','/assets/' + face + '.webp?v=4')
+  const sprite = stageImage('all','/assets/' + face + '.webp?v=5')
   return [face, sprite]
 }))
 const iceArt = Object.fromEntries(Object.entries({
@@ -597,7 +598,7 @@ const iceArt = Object.fromEntries(Object.entries({
   snow: 'effects/snow_puff', splash: 'effects/water_splash',
   ice: 'tiles/ice_normal', crack: 'tiles/ice_warning'
 }).map(([type, file]) => {
-  const image = stageImage('ice','/assets/maps/ice/' + file + '.webp?v=4')
+  const image = stageImage('ice','/assets/maps/ice/' + file + '.webp?v=5')
   return [type, image]
 }))
 const iceStats = document.querySelector('#ice-stats')
@@ -651,21 +652,21 @@ const homePortraits = new Map()
 function loadHomePortrait(avatar) {
   if (homePortraits.has(avatar)) return homePortraits.get(avatar)
   const image = new Image()
-  image.src = '/assets/home/' + avatar + '.webp?v=4'
+  image.src = '/assets/home/' + avatar + '.webp?v=5'
   homePortraits.set(avatar, image)
   image.addEventListener('error', () => homePortraits.delete(avatar), { once:true })
   return image
 }
 
-picker.innerHTML = [`<button type="button" class="art-button" data-step="-1" aria-label="Previous character"><img src="/assets/home/arrow_left.webp?v=4" data-art="arrow_left" data-home-decode fetchpriority="low" alt=""></button>`,
+picker.innerHTML = [`<button type="button" class="art-button" data-step="-1" aria-label="Previous character"><img src="/assets/home/arrow_left.webp?v=5" data-art="arrow_left" data-home-decode fetchpriority="low" alt=""></button>`,
   ...rosterIds.map(avatar => `<button type="button" class="art-button avatar" data-avatar="${avatar}" aria-label="${roster[avatar]}" aria-pressed="false">
-    <img src="/assets/home/avatar_${avatar}.webp?v=4" data-art="avatar_${avatar}" data-home-decode fetchpriority="low" alt=""><img class="selection" src="/assets/home/selected_frame.webp?v=4" data-art="selected_frame" data-home-decode fetchpriority="low" alt="" hidden><span>${roster[avatar]}</span>
+    <img src="/assets/home/avatar_${avatar}.webp?v=5" data-art="avatar_${avatar}" data-home-decode fetchpriority="low" alt=""><img class="selection" src="/assets/home/selected_frame.webp?v=5" data-art="selected_frame" data-home-decode fetchpriority="low" alt="" hidden><span>${roster[avatar]}</span>
   </button>`),
-  `<button type="button" class="art-button" data-step="1" aria-label="Next character"><img src="/assets/home/arrow_right.webp?v=4" data-art="arrow_right" data-home-decode fetchpriority="low" alt=""></button>`
+  `<button type="button" class="art-button" data-step="1" aria-label="Next character"><img src="/assets/home/arrow_right.webp?v=5" data-art="arrow_right" data-home-decode fetchpriority="low" alt=""></button>`
 ].join('')
 
 function placeAvatar(avatar) {
-  const path = '/assets/home/' + avatar + '.webp?v=4'
+  const path = '/assets/home/' + avatar + '.webp?v=5'
   if (hero.getAttribute('src') !== path) hero.src = path
   hero.alt = roster[avatar]
   const [x, y] = footContact[avatar]
@@ -728,7 +729,7 @@ new MutationObserver(changes => {
 }).observe(lobby, { subtree:true, attributes:true, attributeFilter:['src'] })
 const lobbyBackdrop = new Image()
 lobbyBackdrop.fetchPriority = 'high'
-lobbyBackdrop.src = '/assets/home/background.webp?v=4'
+lobbyBackdrop.src = '/assets/home/background.webp?v=5'
 lobbyBackdrop.decode().then(() => { lobby.dataset.homeBackground = '' }).catch(() => {})
 selectAvatar(selected)
 const prefetchRoster = () => { for (const a of rosterIds) if (a !== 'kiko') loadHomePortrait(a) }
@@ -748,7 +749,7 @@ function syncMusicToggle() {
   globalMusic.setAttribute('aria-pressed', String(!pawAudio.enabled))
   const art = globalMusic.firstElementChild
   art.dataset.homeDecode = ''
-  art.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.webp?v=4'
+  art.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.webp?v=5'
   if (globalMusic.parentElement !== homeMusic) revealHomeArt(art)
 }
 globalMusic.onclick = event => {
@@ -923,7 +924,71 @@ async function connect(mode, options = {}) {
   stream.onmessage = event => acceptSnapshot(current,JSON.parse(event.data))
 }
 
-function acceptSnapshot(current,snapshot) {
+const SIM_TICK_MS = 1000 / 30
+const SIM_FACES = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }
+function simFacing(face, dx, dy) {
+  if (!dx && !dy) return face
+  const [fx, fy] = SIM_FACES[face]
+  if (dx && dy && (fx * dx > 0 || fy * dy > 0) && Math.abs(dx) === Math.abs(dy)) return face
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'right' : 'left'
+  return dy > 0 ? 'down' : 'up'
+}
+function simIceTileAt(x, y, grid) {
+  if (!grid?.centers?.length) return -1
+  const r = grid.radius
+  const qf = (Math.sqrt(3) / 3 * (x - 320) - (y - 200) / 3) / r
+  const rf = (2 / 3 * (y - 200)) / r
+  const sf = -qf - rf
+  let rq = Math.round(qf), rr = Math.round(rf), rs = Math.round(sf)
+  const dq = Math.abs(rq - qf), dr = Math.abs(rr - rf), ds = Math.abs(rs - sf)
+  if (dq > dr && dq > ds) rq = -rr - rs
+  else if (dr > ds) rr = -rq - rs
+  return (Math.abs(rq) <= 3 && Math.abs(rr) <= 3 && Math.abs(rq + rr) <= 3) ? 1 : -1
+}
+function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot) {
+  const len = Math.max(1, Math.hypot(ix, iy))
+  const dx = ix / len, dy = iy / len
+  p.face = simFacing(p.face, dx, dy)
+  const stunned = map === 'boom' && (p.stunUntil || 0) > tick
+  const pace = map === 'boom' && bomb?.holder === slot
+    ? 1.14 + Math.min(.06, Math.max(0, tick - (bomb.takenAt || 0) - 90) * .001) : 1
+  const backX = p.x, backY = p.y
+  if (!stunned && dash && tick >= (p.dashAt || 0)) {
+    const [fx, fy] = SIM_FACES[p.face]
+    p.vx = fx * 7
+    p.vy = fy * 7
+    p.dashAt = tick + 15
+    p.dashUntil = tick + 9
+  }
+  p.vx = p.vx * 0.916 + dx * 0.38 * (stunned ? 0 : pace)
+  p.vy = p.vy * 0.916 + dy * 0.38 * (stunned ? 0 : pace)
+  p.x += p.vx
+  p.y += p.vy
+  const fl = cfg?.floor, rad = cfg?.radius || 16
+  if (map === 'boom' && fl) {
+    for (const o of cfg.bombObstacles || []) {
+      const ox = p.x - o.x, oy = p.y - o.y
+      const dist = Math.hypot(ox, oy), min = o.radius + rad
+      if (dist >= min) continue
+      const nx = dist ? ox / dist : 1, ny = dist ? oy / dist : 0
+      p.x = o.x + nx * min; p.y = o.y + ny * min
+      const inward = Math.min(0, p.vx * nx + p.vy * ny)
+      p.vx -= inward * nx; p.vy -= inward * ny
+    }
+    const cx = Math.max(fl.left + rad, Math.min(fl.right - rad, p.x))
+    const cy = Math.max(fl.top + rad, Math.min(fl.bottom - rad, p.y))
+    if (cx !== p.x) p.vx = 0
+    if (cy !== p.y) p.vy = 0
+    p.x = cx; p.y = cy
+  } else if (map === 'disco' && fl) {
+    p.x = Math.max(fl.left, Math.min(fl.right - 0.01, p.x))
+    p.y = Math.max(fl.top, Math.min(fl.bottom - 0.01, p.y))
+  } else if (map === 'ice' && tick <= 120 && simIceTileAt(p.x, p.y, cfg?.iceGrid) < 0) {
+    p.x = backX; p.y = backY; p.vx = 0; p.vy = 0
+  }
+}
+
+function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
     if (session !== current || (snapshot.version !== undefined && snapshot.version <= (current.snapshot?.version ?? -1))) return
     const previous = current.snapshot
     if (snapshot.floor) {
@@ -935,23 +1000,96 @@ function acceptSnapshot(current,snapshot) {
     if (previous && !snapshot.disco && previous.map === snapshot.map) snapshot.disco = previous.disco
     if (previous && !snapshot.bomb && previous.map === snapshot.map) snapshot.bomb = previous.bomb
     const now = performance.now()
-    const sameRound = previous?.map === snapshot.map && snapshot.tick > previous.tick &&
-      previous.tick >= 0 && snapshot.winner === null
-    const elapsed = now - (current.receivedAt ?? now)
-    if (sameRound) {
-      const ticks = snapshot.tick - previous.tick
-      current.visualFrom = current.displayPlayers || previous.players
-      current.priorPlayers = previous.players
-      current.priorTicks = ticks
-      if (elapsed > 12 && elapsed < 250) {
-        current.blendMs = Math.min(100, Math.max(40, (current.blendMs || 65)*.75 + elapsed*.25))
-      }
-    } else if (previous?.map !== snapshot.map || snapshot.tick <= 0 || snapshot.winner !== null) {
-      current.visualFrom = null
-      current.priorPlayers = null
-      current.blendMs = 65
+    const newRound = previous?.map !== snapshot.map || snapshot.tick <= 0 || snapshot.winner !== null
+    if (newRound) {
+      current.snapBuffer = []
+      current.renderTick = snapshot.tick
+      current.pred = null
+      current.interpDelay = 5
       if (previous?.map !== snapshot.map || snapshot.tick < 0) current.localDashAt = undefined
     }
+    // Store snapshots by server tick so burst arrivals (e.g. 350ms stall + 5 packets at 0ms) play back smoothly!
+    const buf = current.snapBuffer ||= []
+    if (!buf.length || snapshot.tick > buf[buf.length - 1].tick) {
+      buf.push({ tick: snapshot.tick, players: snapshot.players, hit: snapshot.hit })
+      if (buf.length > 36) buf.splice(0, buf.length - 36)
+    }
+    if (current.renderTick === undefined || snapshot.tick - current.renderTick > 14 || snapshot.tick < current.renderTick) {
+      current.renderTick = Math.max(0, snapshot.tick - (current.interpDelay || 5))
+    }
+    // Adapt jitter buffer gently when packet spacing spikes
+    const elapsed = now - (current.receivedAt ?? now)
+    if (!newRound && elapsed > 140 && elapsed < 900) {
+      current.interpDelay = Math.min(8, (current.interpDelay || 5) + 0.5)
+    } else if (!newRound && elapsed > 20 && elapsed < 100) {
+      current.interpDelay = Math.max(4.5, (current.interpDelay || 5) - 0.05)
+    }
+
+    // Reconcile local player prediction against authoritative server state
+    const serverMe = snapshot.players.find(p => p.slot === current.slot)
+    if (serverMe?.alive && snapshot.tick >= 0 && snapshot.winner === null && current.mapConfig) {
+      const pred = current.pred
+      if (!pred || pred.map !== snapshot.map) {
+        const halfRttTicks = Math.max(1, Math.min(12, Math.round((current.rttMs || 280) / 2 / SIM_TICK_MS)))
+        current.pred = {
+          map: snapshot.map,
+          tick: snapshot.tick + halfRttTicks,
+          x: serverMe.x, y: serverMe.y, prevX: serverMe.x, prevY: serverMe.y,
+          vx: meMeta?.vx || 0, vy: meMeta?.vy || 0,
+          face: serverMe.face,
+          dashAt: meMeta?.dA || 0, dashUntil: meMeta?.dU || 0, stunUntil: meMeta?.sU || 0,
+          errX: 0, errY: 0, acc: 0, lastNow: now,
+          history: [], dashConsumedId: dashPending ? dashPending.id - 1 : 0
+        }
+      } else {
+        // Save current rendered position so reconciliation NEVER teleports visibly
+        const oldVisX = pred.x + pred.errX
+        const oldVisY = pred.y + pred.errY
+        const hist = pred.history
+        const idx = hist.findIndex(h => h.tick === snapshot.tick)
+        const baseVx = meMeta ? meMeta.vx : pred.vx
+        const baseVy = meMeta ? meMeta.vy : pred.vy
+        const baseDA = meMeta ? meMeta.dA : pred.dashAt
+        const baseDU = meMeta ? meMeta.dU : pred.dashUntil
+        const baseSU = meMeta ? meMeta.sU : pred.stunUntil
+        if (idx >= 0) {
+          const past = hist[idx]
+          const err = Math.hypot(serverMe.x - past.x, serverMe.y - past.y)
+          if (err >= 1.2) {
+            const sim = {
+              x: serverMe.x, y: serverMe.y, vx: baseVx, vy: baseVy,
+              face: serverMe.face, dashAt: baseDA, dashUntil: baseDU, stunUntil: baseSU
+            }
+            for (let i = idx + 1; i < hist.length; i++) {
+              const stepIn = hist[i]
+              simStepLocal(sim, stepIn.ix, stepIn.iy, stepIn.dash, stepIn.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot)
+              stepIn.x = sim.x; stepIn.y = sim.y
+            }
+            pred.x = sim.x; pred.y = sim.y; pred.prevX = sim.x; pred.prevY = sim.y
+            pred.vx = sim.vx; pred.vy = sim.vy; pred.face = sim.face
+            pred.dashAt = sim.dashAt; pred.dashUntil = sim.dashUntil; pred.stunUntil = sim.stunUntil
+            const dx = oldVisX - pred.x, dy = oldVisY - pred.y
+            if (Math.hypot(dx, dy) < 68) { pred.errX = dx; pred.errY = dy }
+            else { pred.errX = 0; pred.errY = 0 }
+          }
+          if (idx > 0) hist.splice(0, idx)
+        } else if (Math.hypot(serverMe.x - pred.x, serverMe.y - pred.y) > 95) {
+          // Hard resync only if massively diverged (e.g. tab backgrounded)
+          pred.x = serverMe.x; pred.y = serverMe.y; pred.prevX = serverMe.x; pred.prevY = serverMe.y
+          pred.vx = baseVx; pred.vy = baseVy; pred.face = serverMe.face
+          pred.dashAt = baseDA; pred.dashUntil = baseDU; pred.stunUntil = baseSU
+          pred.errX = 0; pred.errY = 0; pred.history = []
+        }
+        // Gently keep pred.tick ahead of server.tick by ~half RTT
+        const wantLead = Math.max(1, Math.min(12, Math.round((current.rttMs || 280) / 2 / SIM_TICK_MS)))
+        const lead = pred.tick - snapshot.tick
+        if (lead < 1) pred.tick = snapshot.tick + wantLead
+        else if (lead > wantLead + 8) pred.tick = snapshot.tick + wantLead
+      }
+    } else if (!serverMe?.alive || snapshot.winner !== null) {
+      current.pred = null
+    }
+
     current.snapshot = snapshot
     current.receivedAt = now
     for (const impact of snapshot.impacts || (snapshot.impactEvent ? [snapshot.impactEvent] : [])) {
@@ -1005,52 +1143,86 @@ function renderMatchFrame(now) {
   const snapshot = current?.snapshot
   if (!snapshot) return
   const running = snapshot.tick >= 0 && snapshot.winner === null
-  const previous = running ? current.visualFrom : null
-  const since = Math.max(0,now-current.receivedAt)
-  const blend = current.blendMs || 65
-  const fraction = previous ? Math.min(1, since/blend) : 1
-  // Cover a short late packet without leaving an actor frozen. Bound the lead
-  // and disable it for eliminations, collisions and Bomb Pass respawns.
-  const coast = previous ? Math.min(2, Math.max(0,(since-blend)/(1000/30))) : 0
+  const dt = Math.min(80, Math.max(0, now - (current.frameAt ?? now - 16)))
+  current.frameAt = now
   const input = direction()
-  const displayPlayers = snapshot.players.map(player => {
-    const past = previous?.find(candidate => candidate.slot === player.slot)
-    const face = running && player.alive && player.slot === current.slot && (input.x || input.y) && !player.dashing
-      ? (input.x ? (input.x < 0 ? 'left' : 'right') : (input.y < 0 ? 'up' : 'down')) : player.face
-    const snap = !past?.alive || !player.alive || (snapshot.map==='boom'&&past.hits!==player.hits)
-    const prior = current.priorPlayers?.find(candidate => candidate.slot === player.slot)
-    const canCoast = coast && !snap && prior?.alive && !snapshot.hit && !player.dashing &&
-      current.priorTicks <= 4 && prior.hits === player.hits &&
-      player.x > snapshot.floor.left+22 && player.x < snapshot.floor.right-22 &&
-      player.y > snapshot.floor.top+22 && player.y < snapshot.floor.bottom-22
-    const ahead = delta => canCoast ? Math.max(-7,Math.min(7,coast*delta/current.priorTicks)) : 0
-    const localDash = running && player.alive && player.slot===current.slot && now-(current.localDashAt??-Infinity)<100
-    return {...player,face,dashReadyFlash:player.dashReadyFlash || localDash,
-      x:snap?player.x:past.x+(player.x-past.x)*fraction+(prior ? ahead(player.x-prior.x) : 0),
-      y:snap?player.y:past.y+(player.y-past.y)*fraction+(prior ? ahead(player.y-prior.y) : 0)}
+
+  // 1. Advance jitter-buffered interpolation clock for remote players
+  const buf = current.snapBuffer || []
+  let sA = null, sB = null
+  if (running && buf.length >= 2) {
+    const latestTick = buf[buf.length - 1].tick
+    const targetTick = latestTick - (current.interpDelay || 5)
+    let rt = (current.renderTick ?? targetTick) + dt / SIM_TICK_MS
+    // Gently pull renderTick toward targetTick without jumping
+    const drift = targetTick - rt
+    if (Math.abs(drift) > 10) rt = targetTick
+    else rt += drift * Math.min(1, dt / 320)
+    // Allow at most 1.2 ticks of smooth forward coast during a severe proxy stall
+    current.renderTick = Math.min(latestTick + 1.2, Math.max(buf[0].tick, rt))
+    for (let i = 0; i < buf.length - 1; i++) {
+      if (buf[i].tick <= current.renderTick && buf[i + 1].tick >= current.renderTick) {
+        sA = buf[i]; sB = buf[i + 1]; break
+      }
+    }
+    if (!sA) {
+      if (current.renderTick <= buf[0].tick) sA = sB = buf[0]
+      else { sA = buf[buf.length - 2]; sB = buf[buf.length - 1] }
+    }
+  }
+
+  // 2. Step TRUE local physics prediction at fixed 30Hz with smooth sub-tick rendering
+  let localDraw = null
+  const pred = current.pred
+  if (running && pred) {
+    pred.acc = Math.min(130, (pred.acc || 0) + dt)
+    pred.lastNow = now
+    while (pred.acc >= SIM_TICK_MS) {
+      pred.acc -= SIM_TICK_MS
+      pred.prevX = pred.x
+      pred.prevY = pred.y
+      const doDash = Boolean(dashPending && dashPending.id > pred.dashConsumedId)
+      if (doDash) pred.dashConsumedId = dashPending.id
+      pred.tick++
+      simStepLocal(pred, input.x, input.y, doDash, pred.tick, snapshot.map, current.mapConfig, snapshot.bomb, current.slot)
+      pred.history.push({ tick: pred.tick, x: pred.x, y: pred.y, ix: input.x, iy: input.y, dash: doDash })
+      if (pred.history.length > 64) pred.history.shift()
+    }
+    const alpha = pred.acc / SIM_TICK_MS
+    const decay = Math.exp(-dt / 90)
+    pred.errX *= decay
+    pred.errY *= decay
+    if (Math.abs(pred.errX) < 0.05) pred.errX = 0
+    if (Math.abs(pred.errY) < 0.05) pred.errY = 0
+    localDraw = {
+      x: pred.prevX + (pred.x - pred.prevX) * alpha + pred.errX,
+      y: pred.prevY + (pred.y - pred.prevY) * alpha + pred.errY,
+      face: pred.face,
+      dashing: pred.dashUntil > pred.tick
+    }
+  }
+
+  // 3. Assemble displayPlayers (instant local CSP + smooth jitter-buffered remotes)
+  const shown = snapshot.players.map(player => {
+    if (player.slot === current.slot && localDraw && player.alive) {
+      const localDash = now - (current.localDashAt ?? -Infinity) < 100
+      return { ...player, x: localDraw.x, y: localDraw.y, face: localDraw.face,
+        dashing: localDraw.dashing || player.dashing, dashReadyFlash: player.dashReadyFlash || localDash }
+    }
+    if (sA && sB) {
+      const pA = sA.players.find(c => c.slot === player.slot)
+      const pB = sB.players.find(c => c.slot === player.slot)
+      if (pA && pB && pA.alive && pB.alive && !(snapshot.map === 'boom' && pA.hits !== pB.hits)) {
+        const span = Math.max(1, sB.tick - sA.tick)
+        const t = Math.max(0, Math.min(1.4, (current.renderTick - sA.tick) / span))
+        return { ...player, x: pA.x + (pB.x - pA.x) * t, y: pA.y + (pB.y - pA.y) * t, face: pB.face }
+      }
+    }
+    return player
   })
-  current.displayPlayers = displayPlayers
-  const visual = current.visualLead || {x:0,y:0,last:now-16}
-  current.visualLead=visual
-  const player=displayPlayers.find(p=>p.slot===current.slot)
-  const nearBounds=!player || player.x<snapshot.floor.left+19 || player.x>snapshot.floor.right-19 ||
-    player.y<snapshot.floor.top+19 || player.y>snapshot.floor.bottom-19
-  const responsive=running && player?.alive && !nearBounds && since<280
-  const scale=responsive ? 12/Math.max(1,Math.hypot(input.x,input.y)) : 0
-  const dashAge=now-(current.localDashAt??-Infinity)
-  const dashLead=responsive && !player.dashing && dashAge<125 ? (1-dashAge/125)*10 : 0
-  const targetX=input.x*scale + (player?.face==='left' ? -dashLead : player?.face==='right' ? dashLead : 0)
-  const targetY=input.y*scale + (player?.face==='up' ? -dashLead : player?.face==='down' ? dashLead : 0)
-  const dt=Math.min(50,Math.max(0,now-visual.last))
-  const ease = 1 - Math.exp(-dt/34)
-  visual.last=now
-  visual.x+=(targetX-visual.x)*ease
-  visual.y+=(targetY-visual.y)*ease
-  if (!running || !player?.alive) {visual.x=0;visual.y=0}
-  const shown=displayPlayers.map(p=>p===player?{...p,x:p.x+visual.x,y:p.y+visual.y}:p)
+  current.displayPlayers = shown
   draw(snapshot, current.slot, shown)
-  const easingInput=Math.abs(targetX-visual.x)+Math.abs(targetY-visual.y)>.15
-  if (running && ((previous && since < blend+67) || easingInput || dashAge<125 || (snapshot.map === 'ice' && iceScene?.effects.length))) {
+  if (running) {
     frameRequest = requestAnimationFrame(renderMatchFrame)
   }
 }
@@ -1180,7 +1352,7 @@ function projectIce(x, y) {
 }
 
 const iceTileArt = new Map()
-const iceFaceSource = [[256.0, 73.08], [419.61, 155.38], [419.61, 238.46], [256.0, 306.54], [91.24, 238.46], [91.24, 155.38]]
+const iceFaceSource = [[320.0, 91.39], [524.51, 194.32], [524.51, 298.21], [320.0, 383.34], [114.05, 298.21], [114.05, 194.32]]
 
 function traceTilePolygon(context, points) {
   context.beginPath()
@@ -1225,7 +1397,7 @@ function bakeIceTile(radius, state) {
   const face = [[0,-halfHeight], [halfWidth,-halfHeight/2], [halfWidth,halfHeight/2],
     [0,halfHeight], [-halfWidth,halfHeight/2], [-halfWidth,-halfHeight/2]]
     .map(([x, y]) => [x + center[0], y + center[1]])
-  const frontBottom = { 2: [415.76, 292.31], 3: [256.0, 375.77], 4: [95.09, 292.31] }
+  const frontBottom = { 2: [519.7, 365.55], 3: [320.0, 469.92], 4: [118.86, 365.55] }
   const lower = ([x,y]) => [x, y + thickness]
   for (const [a,b] of [[2,3],[3,4]]) {
     const quad = [face[a], face[b], lower(face[b]), lower(face[a])]
@@ -1241,7 +1413,7 @@ function bakeIceTile(radius, state) {
   texture.fill()
   for (let i = 0; i < 6; i++) {
     const next = (i + 1) % 6
-    paintFacet(texture, image, [[256.0,190.38], iceFaceSource[i], iceFaceSource[next]],
+    paintFacet(texture, image, [[320.0,238.09], iceFaceSource[i], iceFaceSource[next]],
       [center, face[i], face[next]])
   }
   return { surface, width, height, center }
@@ -1275,7 +1447,7 @@ function paintIceFloor(tiles, grid) {
     iceFloorContext.setTransform(canvas.width / 640, 0, 0, canvas.height / 360, 0, 0)
     iceFloorContext.imageSmoothingQuality = 'high'
     if (loaded[0]) {
-      iceFloorContext.drawImage(iceArt.background, 0, 0, 640, 360)
+      iceFloorContext.drawImage(iceArt.background, -1, -1, 642, 362)
     } else {
       const sea = iceFloorContext.createLinearGradient(0, 0, 0, 360)
       sea.addColorStop(0, '#183f78')
@@ -1309,11 +1481,11 @@ function paintIceFloor(tiles, grid) {
 const icePlayerColors = ['#607ef3', '#ec7296', '#43c692', '#b482ff']
 const iceFacing = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }
 const icePoseBounds = {
-  capy: [136.59, 56.6, 335.12, 456.19],
-  pingu: [98.56, 58.05, 388.37, 517.56],
-  momo: [129.83, 53.77, 388.46, 513.82],
-  ducky: [90.7, 47.6, 458.59, 524.65],
-  shark: [117.29, 56.0, 414.12, 454.25]
+  capy: [218.54, 90.56, 536.2, 729.91],
+  pingu: [157.69, 92.88, 621.4, 828.1],
+  momo: [207.72, 86.01, 621.54, 821.94],
+  ducky: [145.13, 76.2, 733.75, 839.78],
+  shark: [187.66, 89.61, 662.59, 726.96]
 }
 let iceContactShadow
 function iceShadow() {
@@ -1549,14 +1721,14 @@ function paintArenaScores(tournament, players, slot, actors) {
       const badgeArt = new Image()
       badgeArt.className = 'ice-panel-art'
       badgeArt.dataset.hudArt = 'rank_badge'
-      badgeArt.src = '/assets/hud/rank_badge.webp?v=4'
+      badgeArt.src = '/assets/hud/rank_badge.webp?v=5'
       badgeArt.alt = ''
       const rankText = document.createElement('strong')
       rankText.textContent = rank
       badge.append(badgeArt, rankText)
       if (p.slot === leader) badge.setAttribute('aria-label', 'Rank 1, leader')
       const avatar = new Image()
-      avatar.src = '/assets/home/avatar_' + (p.avatar || 'kiko') + '.webp?v=4'
+      avatar.src = '/assets/home/avatar_' + (p.avatar || 'kiko') + '.webp?v=5'
       avatar.alt = ''
       avatar.className = 'ice-score-avatar'
       const name = document.createElement('span')
@@ -1568,7 +1740,7 @@ function paintArenaScores(tournament, players, slot, actors) {
         const art = new Image()
         art.className = 'ice-panel-art'
         art.dataset.hudArt = 'leader_row'
-        art.src = '/assets/hud/leader_row.webp?v=4'
+        art.src = '/assets/hud/leader_row.webp?v=5'
         art.alt = ''
         row.append(art)
       }
@@ -1618,7 +1790,7 @@ const colorProjection = makeColorProjection([[440,291],[1232,291],[1463,720],[20
 const colorTileNames = ['tile_pink','tile_cyan','tile_yellow','tile_green']
 const colorBounds = {"tile_pink": [82.07, 89.42, 428.3, 425.85], "tile_cyan": [83.29, 89.42, 427.48, 424.63], "tile_yellow": [81.25, 89.42, 428.71, 424.63], "tile_green": [82.07, 88.19, 429.93, 425.44], "safe_rim": [58.79, 64.61, 322.45, 317.86], "music_spark": [116.75, 63.5, 260.5, 179.25]}
 const colorArt = Object.fromEntries(["background", "effects/music_spark"].map(file => {
-  const img = stageImage('disco','/assets/maps/color_dance/' + file + '.webp?v=4')
+  const img = stageImage('disco','/assets/maps/color_dance/' + file + '.webp?v=5')
   return [file.split('/').at(-1), img]
 }))
 for (const file of ["tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim"]) {
@@ -1626,7 +1798,7 @@ for (const file of ["tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "
 }
 // Prerendered with the original eight-facet projection at the canvas's maximum
 // resolution. Both tile states retain the original shading, including the safe rim.
-const colorFloor = stageImage('disco','/assets/maps/color_dance/floor-atlas.webp?v=4')
+const colorFloor = stageImage('disco','/assets/maps/color_dance/floor-atlas.webp?v=5')
 colorFloor.fetchPriority = 'high'
 const colorFloorCells = [[379,275,140,78,0,0,140,0],[483,275,131,78,280,0,411,0],[588,275,121,78,542,0,663,0],[692,275,111,78,784,0,895,0],[796,275,112,78,1006,0,0,78],[891,275,121,78,112,78,233,78],[986,275,130,78,354,78,484,78],[1081,275,140,78,614,78,754,78],[331,346,159,94,894,78,0,172],[448,346,147,94,159,172,306,172],[564,346,135,94,453,172,588,172],[680,346,123,94,723,172,846,172],[796,346,123,94,969,172,0,266],[901,346,135,94,123,266,258,266],[1005,346,147,94,393,266,540,266],[1109,346,159,94,687,266,846,266],[272,433,183,117,1005,266,0,383],[403,433,168,117,183,383,351,383],[534,433,153,117,519,383,672,383],[665,433,138,117,825,383,963,383],[796,433,138,117,0,500,138,500],[912,433,153,117,276,500,429,500],[1029,433,167,117,582,500,749,500],[1145,433,182,117,916,500,0,617],[195,543,215,149,182,617,397,617],[345,543,196,149,612,617,808,617],[495,543,177,149,1004,617,0,766],[645,543,158,149,177,766,335,766],[796,543,157,149,493,766,650,766],[927,543,176,149,807,766,983,766],[1058,543,195,149,0,915,195,915],[1189,543,214,149,390,915,604,915]]
 const colorLayer = document.createElement('canvas')
@@ -1656,7 +1828,7 @@ function drawColorQuad(image, bounds, col, row, columns, rows, gap) {
 }
 
 const v3Sprites = Object.fromEntries(['safe_marker','bomb_alert_rays','run_puff'].map(name=>{
-  const img = stageImage(name==='safe_marker'?'disco':'boom','/assets/ui/playtest_v3/'+name+'.webp?v=4')
+  const img = stageImage(name==='safe_marker'?'disco':'boom','/assets/ui/playtest_v3/'+name+'.webp?v=5')
   return [name,img]
 }))
 const v3Bounds = {"safe_marker": [9.12, 6.29, 243.43, 247.92], "bomb_alert_rays": [40.31, 31.88, 427.5, 264.06], "run_puff": [55.2, 34.63, 429.67, 205.64]}
@@ -1692,7 +1864,7 @@ function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick
     colorContext.setTransform(canvas.width/640,0,0,canvas.height/360,0,0)
     colorContext.fillStyle = '#211235'
     colorContext.fillRect(0,0,640,360)
-    if (loaded(colorArt.background)) colorContext.drawImage(colorArt.background,0,0,640,360)
+    if (loaded(colorArt.background)) colorContext.drawImage(colorArt.background,-1,-1,642,362)
     tiles.forEach((state,index) => {
       if (state === 'gone') return
       const col = index % columns, row = Math.floor(index / columns)
@@ -1768,7 +1940,7 @@ const bombHeading = document.querySelector('#bomb-heading')
 const bombStatus = document.querySelector('#bomb-status')
 const bombText = document.querySelector('#bomb-text')
 const bombArt = Object.fromEntries(Object.entries({ background:'background', bomb:'props/bomb', pop:'effects/pop_fx', crate:'props/crate', bumper:'props/bumper' }).map(([key,path]) => {
-  const image = stageImage('boom','/assets/maps/bomb_pass/' + path + '.webp?v=4')
+  const image = stageImage('boom','/assets/maps/bomb_pass/' + path + '.webp?v=5')
   return [key,image]
 }))
 
@@ -1802,7 +1974,7 @@ function paintBombFloor() {
     floor.imageSmoothingQuality='high'
     floor.fillStyle='#532e37'
     floor.fillRect(0,0,640,360)
-    if(loaded)floor.drawImage(image,0,0,640,360)
+    if(loaded)floor.drawImage(image,-1,-1,642,362)
   }
   ctx.drawImage(bombFloor,0,0,640,360)
 }
@@ -2041,8 +2213,14 @@ function openControls(current) {
       current.inputSentAt = -Infinity
       sendInput()
     } else if (message.type === 'snapshot' && message.state) {
-      acceptSnapshot(current,message.state)
+      acceptSnapshot(current, message.state, message.me || null, message.ack ?? null)
     } else if (message.type === 'ack' && Number.isSafeInteger(message.seq)) {
+      const sentAt = current.sentTimes?.get(message.seq)
+      if (sentAt) {
+        const rtt = performance.now() - sentAt
+        current.sentTimes.delete(message.seq)
+        if (rtt > 0 && rtt < 3000) current.rttMs = current.rttMs ? current.rttMs * 0.8 + rtt * 0.2 : rtt
+      }
       if (message.seq > (current.controlAck || 0)) {
         current.controlAck = message.seq
         current.controlAckAt = performance.now()
@@ -2096,9 +2274,12 @@ function sendInput() {
   const control = current.controls
   if (current.controlsReady && control?.readyState === WebSocket.OPEN && control.bufferedAmount < 4096) {
     const sent = current.controlPacket
-    if (!sent || (current.controlAck || 0) >= sent.seq || now - Math.max(sent.unackedSince, current.controlAckAt || 0) < 1000) {
+    if (!sent || (current.controlAck || 0) >= sent.seq || now - Math.max(sent.unackedSince, current.controlAckAt || 0) < 4000) {
       const unackedSince = sent && (current.controlAck || 0) < sent.seq ? sent.unackedSince : now
       current.controlPacket = {seq,version,directionKey,dash,unackedSince,firstSeq:sent?.version===version?sent.firstSeq:seq}
+      const st = current.sentTimes ||= new Map()
+      st.set(seq, now)
+      if (st.size > 32) st.delete(st.keys().next().value)
       control.send(JSON.stringify({type:'input',x,y,seq,dashId:dash?.id}))
       return
     }
@@ -2160,5 +2341,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=5"></script>
+<script src="/followup-ui.js?r=6"></script>
 </html>

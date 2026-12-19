@@ -437,7 +437,7 @@ function step(room) {
     assignBomb(room, alive)
   }
   for (const p of alive) {
-    const active = Date.now() - p.inputAt < 400
+    const active = Date.now() - p.inputAt < 1200
     const [dx, dy, dash] = p.bot ?
       (room.tick > botStartTick ? botInput(p, room) : [0, 0, false]) :
       active ? [p.dx, p.dy, p.dashRequested] : [0, 0, false]
@@ -721,14 +721,16 @@ setInterval(() => {
     const snapshot = JSON.stringify(baseState)
     const fullSnapshot = JSON.stringify(fullState)
     room.hit = Math.max(0, room.hit - 1)
-    const packet = '{"type":"snapshot","state":' + snapshot + '}'
-    const fullPacket = '{"type":"snapshot","state":' + fullSnapshot + '}'
+    const round2 = n => Math.round((n || 0) * 100) / 100
     for (const p of [...room.players]) {
+      const ack = p.inputSeq || 0
+      const me = `{"vx":${round2(p.vx)},"vy":${round2(p.vy)},"dA":${p.dashAt || 0},"dU":${p.dashUntil || 0},"sU":${p.stunUntil || 0}}`
       const ws = p.controlSocket
       const onSocket = ws?.snapshots && ws.readyState === 1 && ws.bufferedAmount < 6500
       if (onSocket) {
         if (room.stateVersion % 2 === 0 || ws.sentConfigKey !== configKey) {
-          ws.send(ws.sentConfigKey === configKey ? packet : fullPacket)
+          const body = ws.sentConfigKey === configKey ? snapshot : fullSnapshot
+          ws.send('{"type":"snapshot","ack":' + ack + ',"me":' + me + ',"state":' + body + '}')
           ws.sentConfigKey = configKey
         }
         // Keep the SSE fallback open with a tiny comment ping instead of duplicate snapshots.
@@ -738,7 +740,8 @@ setInterval(() => {
       if (p.stream.writableLength > 16384) {
         p.stream.destroy()
       } else {
-        p.stream.write('data: ' + (p.sentConfigKey === configKey ? snapshot : fullSnapshot) + '\n\n')
+        const body = p.sentConfigKey === configKey ? snapshot : fullSnapshot
+        p.stream.write('data: ' + body + '\n\n')
         p.sentConfigKey = configKey
       }
     }
@@ -887,6 +890,7 @@ server.on('upgrade', (req, socket, head) => {
       (origin.protocol === 'https:' || origin.protocol === 'http:')
   } catch {}
   if (!allowed || controlSockets.clients.size >= 256) return socket.destroy()
+  socket.setNoDelay?.(true)
   controlSockets.handleUpgrade(req, socket, head, ws => controlSockets.emit('connection', ws))
 })
 controlSockets.on('connection', ws => {
