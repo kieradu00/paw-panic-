@@ -35,6 +35,7 @@ const musicFiles = new Map(['home','ice','disco','boom'].map(name => {
   const path = '/assets/music/' + name + '.mp3'
   return [path, readFileSync(__dirname + path)]
 }))
+const colorFloor = readFileSync(__dirname + '/assets/maps/color_dance/floor-atlas.webp')
 const gameAudioScript = readFileSync(__dirname + '/game-audio.js')
 const followupScript = readFileSync(__dirname + '/followup-ui.js')
 for (const name of ['next_round','bomb_alert_rays','run_puff','round_points_chip','music_on','music_off','back_to_lobby','bomb_status_frame','safe_marker']) {
@@ -141,8 +142,8 @@ function reset(room) {
   room.nextCrack = null
   room.tick = 0
   room.hit = 0
-  room.impactEvent = null
-  room.lastImpactVersion = null
+  room.impacts = []
+  room.impactBySlot = new Map()
   const count = room.map === 'ice' ? iceGrid.centers.length : tileCount
   room.tiles = Array.from({ length: count }, () => ({ state: 'ice', until: 0 }))
   const unclaimed = spawnPoints.map((_, i) => i + 1)
@@ -506,10 +507,13 @@ function step(room) {
       const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
       if (closing <= 0.2) continue
       room.hit = 5
-      if ((closing > 2.4 || a.dashUntil > room.tick || b.dashUntil > room.tick) &&
-          (!room.lastImpactVersion || (room.stateVersion || 0) - room.lastImpactVersion >= 3)) {
-        room.lastImpactVersion=room.stateVersion || 0
-        room.impactEvent={version:room.lastImpactVersion+1,slots:[a.slot,b.slot]}
+      if (closing > 1.2 || a.dashUntil > room.tick || b.dashUntil > room.tick) {
+        const version=(room.stateVersion || 0)+1
+        const slots=[a.slot,b.slot].filter(slot=>version-(room.impactBySlot.get(slot) ?? -Infinity)>=6)
+        if (slots.length) {
+          for (const slot of slots) room.impactBySlot.set(slot,version)
+          room.impacts.push({version,slots})
+        }
       }
       if (room.map === 'ice' && iceDashCollision(room, a, b, nx, ny, closing)) continue
       const impulse = room.map==='ice' ? Math.min(1.05,.26+closing*.18) : Math.min(5, 0.8 + closing * 0.44)
@@ -713,7 +717,8 @@ setInterval(() => {
       phase: room.tick < -v3.countdown ? 'roundIntro' : room.tick < -v3.go ? 'countdown' : room.tick<0 ? 'go' : 'playing'
     } : null
     room.stateVersion=(room.stateVersion||0)+1
-    const snapshot = JSON.stringify({ version:room.stateVersion,impactEvent:room.impactEvent && room.stateVersion-room.impactEvent.version<10?room.impactEvent:undefined,tournament, map: room.map, disco: room.disco, bomb: room.bomb, players, winner: room.winner, hit: room.hit, floor, radius, tileSize, columns,
+    room.impacts = room.impacts.filter(impact=>room.stateVersion-impact.version<15)
+    const snapshot = JSON.stringify({ version:room.stateVersion,impacts:room.impacts.length?room.impacts:undefined,tournament, map: room.map, disco: room.disco, bomb: room.bomb, players, winner: room.winner, hit: room.hit, floor, radius, tileSize, columns,
       bombObstacles: room.map === 'boom' ? bombObstacles : undefined,
       iceGrid: room.map === 'ice' ? { radius: iceGrid.radius, centers: iceGrid.centers } : undefined,
       tiles: room.tiles.map(t => t.state), tick: room.tick, humans: room.players.length })
@@ -760,6 +765,10 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && musicFiles.has(url.pathname)) {
     return res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=3600' })
       .end(musicFiles.get(url.pathname))
+  }
+  if (req.method === 'GET' && url.pathname === '/assets/maps/color_dance/floor-atlas.webp') {
+    return res.writeHead(200,{'Content-Type':'image/webp','Content-Length':colorFloor.length,
+      'Cache-Control':'public, max-age=86400'}).end(colorFloor)
   }
   if (req.method === 'GET' && url.pathname === '/game-audio.js') {
     return res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(gameAudioScript)

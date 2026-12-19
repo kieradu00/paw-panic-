@@ -1,12 +1,14 @@
 const pawAudio = (() => {
   const tracks = { home: .21, ice: .27, disco: .15, boom: .21 }
-  let context, music, active, key = 'home'
+  let context, music, active, key = 'home', recentCue
+  const lastCue = new Map()
   let enabled = (localStorage.getItem('bgmMuted') ?? String(localStorage.getItem('paw-music') === 'off')) !== 'true'
   const buffers = new Map()
+  const retryAt = new Map()
 
   function load(name) {
     if (!buffers.has(name)) {
-      buffers.set(name, fetch('/assets/music/' + name + '.mp3').then(response => {
+      buffers.set(name, fetch('/assets/music/' + name + '.mp3', {priority:'low'}).then(response => {
         if (!response.ok) throw Error('Music unavailable')
         return response.arrayBuffer()
       }).then(bytes => context.decodeAudioData(bytes)).then(buffer => {
@@ -20,7 +22,7 @@ const pawAudio = (() => {
           }
         }
         return buffer
-      }).catch(() => null))
+      }).catch(() => { buffers.delete(name); retryAt.set(name,performance.now()+15000); return null }))
     }
     return buffers.get(name)
   }
@@ -28,11 +30,11 @@ const pawAudio = (() => {
   let pending
   async function change(name) {
     key = Object.hasOwn(tracks,name) ? name : 'home'
-    if (context?.state !== 'running' || active?.key === key || pending === key) return
+    if (!enabled || context?.state !== 'running' || active?.key === key || pending === key || performance.now()<(retryAt.get(key)||0)) return
     const requested = pending = key
     const buffer = await load(requested)
     if (pending === requested) pending = null
-    if (!buffer || key !== requested || active?.key === requested) return
+    if (!enabled || !buffer || key !== requested || active?.key === requested) return
     const now = context.currentTime
     const source = context.createBufferSource()
     const gain = context.createGain()
@@ -61,7 +63,12 @@ const pawAudio = (() => {
       music.gain.value = enabled ? 1 : 0
       music.connect(context.destination)
     }
-    return context.resume().then(() => { change(key) }).catch(() => {})
+    return context.resume().then(() => {
+      const queued=recentCue
+      recentCue=null
+      if(queued && performance.now()-queued.at<240) cue(queued.type)
+      change(key)
+    }).catch(() => {})
   }
 
   function setEnabled(value) {
@@ -70,6 +77,7 @@ const pawAudio = (() => {
     if (music) {
       music.gain.cancelScheduledValues(context.currentTime)
       music.gain.setTargetAtTime(enabled ? 1 : 0,context.currentTime,.045)
+      if (enabled) change(key)
     }
   }
 
@@ -79,7 +87,13 @@ const pawAudio = (() => {
   }
 
   function cue(type) {
-    if (context?.state !== 'running') return
+    if (context?.state !== 'running') {
+      recentCue={type,at:performance.now()}
+      return
+    }
+    const stamp=performance.now()
+    if(stamp-(lastCue.get(type)??-Infinity)<(type==='impact'?95:40)) return
+    lastCue.set(type,stamp)
     const now = context.currentTime
     const volume = music.gain
     if(type!=='dash'){
@@ -88,7 +102,7 @@ const pawAudio = (() => {
       volume.setTargetAtTime(enabled ? 1 : 0, now+.25,.17)
     }
     const [start,end,length,level] = {
-      dash:[420,190,.085,.12], impact:[190,53,.15,.31], ice:[1050,275,.18,.13],
+      dash:[490,215,.1,.17], impact:[240,63,.17,.34], ice:[1050,275,.18,.13],
       bomb:[780,640,.105,.19], pop:[145,43,.27,.25]
     }[type]
     const tone = context.createOscillator(), envelope = context.createGain()

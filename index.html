@@ -537,7 +537,7 @@
 </section>
 </main>
 <button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.png" alt=""></button>
-<script src="/game-audio.js?r=2"></script>
+<script src="/game-audio.js?r=3"></script>
 <script>
 const form = document.querySelector('.home-layout')
 const nameField = document.querySelector('#name')
@@ -591,10 +591,6 @@ function warmArena(arena) {
 const sprites = Object.fromEntries([...Object.keys(poses), 'ice', 'crack'].map(face => {
   const sprite = stageImage('all','/assets/' + face + '.png')
   return [face, sprite]
-}))
-const backdrops = Object.fromEntries(['disco', 'boom'].map(map => {
-  const image = stageImage(map,'/assets/' + map + '-stage.jpg')
-  return [map, image]
 }))
 const iceArt = Object.fromEntries(Object.entries({
   background: 'background', shards: 'effects/ice_shards',
@@ -753,11 +749,12 @@ function syncMusicToggle() {
   art.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.png?v=3'
   if (globalMusic.parentElement !== homeMusic) revealHomeArt(art)
 }
-globalMusic.onclick = () => {
+globalMusic.onclick = event => {
   // If autoplay is blocked, the first click starts the already-enabled music.
   if (pawAudio.unlocked || !pawAudio.enabled) pawAudio.setEnabled(!pawAudio.enabled)
   pawAudio.unlock()
   syncMusicToggle()
+  if (!game.hidden && document.activeElement === globalMusic && event.detail) canvas.focus({ preventScroll:true })
 }
 syncMusicToggle()
 function unlockFromInteraction(event) {
@@ -782,6 +779,7 @@ function closeSession(message = '') {
   session?.cancelOpening?.()
   clearInterval(session?.queueClock)
   clearTimeout(session?.resultWarmTimer)
+  clearTimeout(session?.retryControls)
   session?.controls?.close()
   session?.stream?.close()
   cancelAnimationFrame(frameRequest)
@@ -931,15 +929,28 @@ function acceptSnapshot(current,snapshot) {
     const now = performance.now()
     const sameRound = previous?.map === snapshot.map && snapshot.tick > previous.tick &&
       previous.tick >= 0 && snapshot.winner === null
-    current.visualFrom = sameRound ? (current.displayPlayers || previous.players) : null
     const elapsed = now - (current.receivedAt ?? now)
-    if (sameRound && elapsed > 4) {
-      current.blendMs = Math.min(165, Math.max(45, (current.blendMs || 45)*.55 + elapsed*.45))
-    } else if (!sameRound && (previous?.map !== snapshot.map || snapshot.tick <= 0)) {
-      current.blendMs = 34
+    if (sameRound) {
+      const ticks = snapshot.tick - previous.tick
+      current.visualFrom = current.displayPlayers || previous.players
+      current.priorPlayers = previous.players
+      current.priorTicks = ticks
+      if (elapsed > 12 && elapsed < 250) {
+        current.blendMs = Math.min(100, Math.max(40, (current.blendMs || 65)*.75 + elapsed*.25))
+      }
+    } else if (previous?.map !== snapshot.map || snapshot.tick <= 0 || snapshot.winner !== null) {
+      current.visualFrom = null
+      current.priorPlayers = null
+      current.blendMs = 65
+      if (previous?.map !== snapshot.map || snapshot.tick < 0) current.localDashAt = undefined
     }
     current.snapshot = snapshot
     current.receivedAt = now
+    for (const impact of snapshot.impacts || (snapshot.impactEvent ? [snapshot.impactEvent] : [])) {
+      if (impact.version <= (current.lastAudibleImpact || 0) || !impact.slots.includes(current.slot)) continue
+      current.lastAudibleImpact = impact.version
+      pawAudio.cue('impact')
+    }
     if (!frameRequest) frameRequest = requestAnimationFrame(renderMatchFrame)
 }
 
@@ -987,16 +998,28 @@ function renderMatchFrame(now) {
   if (!snapshot) return
   const running = snapshot.tick >= 0 && snapshot.winner === null
   const previous = running ? current.visualFrom : null
-  const fraction = previous ? Math.min(1, Math.max(0, (now - current.receivedAt) / (current.blendMs || 34))) : 1
+  const since = Math.max(0,now-current.receivedAt)
+  const blend = current.blendMs || 65
+  const fraction = previous ? Math.min(1, since/blend) : 1
+  // Cover a short late packet without leaving an actor frozen. Bound the lead
+  // and disable it for eliminations, collisions and Bomb Pass respawns.
+  const coast = previous ? Math.min(2, Math.max(0,(since-blend)/(1000/30))) : 0
   const input = direction()
   const displayPlayers = snapshot.players.map(player => {
     const past = previous?.find(candidate => candidate.slot === player.slot)
     const face = running && player.alive && player.slot === current.slot && (input.x || input.y) && !player.dashing
       ? (input.x ? (input.x < 0 ? 'left' : 'right') : (input.y < 0 ? 'up' : 'down')) : player.face
-    const snap = fraction >= 1 || !past?.alive || !player.alive || (snapshot.map==='boom'&&past.hits!==player.hits)
+    const snap = !past?.alive || !player.alive || (snapshot.map==='boom'&&past.hits!==player.hits)
+    const prior = current.priorPlayers?.find(candidate => candidate.slot === player.slot)
+    const canCoast = coast && !snap && prior?.alive && !snapshot.hit && !player.dashing &&
+      current.priorTicks <= 4 && prior.hits === player.hits &&
+      player.x > snapshot.floor.left+22 && player.x < snapshot.floor.right-22 &&
+      player.y > snapshot.floor.top+22 && player.y < snapshot.floor.bottom-22
+    const ahead = delta => canCoast ? Math.max(-7,Math.min(7,coast*delta/current.priorTicks)) : 0
     const localDash = running && player.alive && player.slot===current.slot && now-(current.localDashAt??-Infinity)<100
     return {...player,face,dashReadyFlash:player.dashReadyFlash || localDash,
-      x:snap?player.x:past.x+(player.x-past.x)*fraction,y:snap?player.y:past.y+(player.y-past.y)*fraction}
+      x:snap?player.x:past.x+(player.x-past.x)*fraction+(prior ? ahead(player.x-prior.x) : 0),
+      y:snap?player.y:past.y+(player.y-past.y)*fraction+(prior ? ahead(player.y-prior.y) : 0)}
   })
   current.displayPlayers = displayPlayers
   const visual = current.visualLead || {x:0,y:0,last:now-16}
@@ -1004,23 +1027,22 @@ function renderMatchFrame(now) {
   const player=displayPlayers.find(p=>p.slot===current.slot)
   const nearBounds=!player || player.x<snapshot.floor.left+19 || player.x>snapshot.floor.right-19 ||
     player.y<snapshot.floor.top+19 || player.y>snapshot.floor.bottom-19
-  const scale=running && player?.alive && !nearBounds && now-current.receivedAt<230
-    ? 10/Math.max(1,Math.hypot(input.x,input.y)) : 0
+  const responsive=running && player?.alive && !nearBounds && since<280
+  const scale=responsive ? 12/Math.max(1,Math.hypot(input.x,input.y)) : 0
+  const dashAge=now-(current.localDashAt??-Infinity)
+  const dashLead=responsive && !player.dashing && dashAge<125 ? (1-dashAge/125)*10 : 0
+  const targetX=input.x*scale + (player?.face==='left' ? -dashLead : player?.face==='right' ? dashLead : 0)
+  const targetY=input.y*scale + (player?.face==='up' ? -dashLead : player?.face==='down' ? dashLead : 0)
   const dt=Math.min(50,Math.max(0,now-visual.last))
   const ease = 1 - Math.exp(-dt/34)
   visual.last=now
-  visual.x+=(input.x*scale-visual.x)*ease
-  visual.y+=(input.y*scale-visual.y)*ease
+  visual.x+=(targetX-visual.x)*ease
+  visual.y+=(targetY-visual.y)*ease
   if (!running || !player?.alive) {visual.x=0;visual.y=0}
   const shown=displayPlayers.map(p=>p===player?{...p,x:p.x+visual.x,y:p.y+visual.y}:p)
-  if (snapshot.impactEvent && snapshot.impactEvent.version !== current.lastAudibleImpact &&
-      snapshot.impactEvent.slots.includes(current.slot)) {
-    current.lastAudibleImpact=snapshot.impactEvent.version
-    pawAudio.cue('impact')
-  }
   draw(snapshot, current.slot, shown)
-  const easingInput=Math.abs(input.x*scale-visual.x)+Math.abs(input.y*scale-visual.y)>.15
-  if (running && (fraction < 1 || easingInput || now-(current.localDashAt??-Infinity)<100 || (snapshot.map === 'ice' && iceScene?.effects.length))) {
+  const easingInput=Math.abs(targetX-visual.x)+Math.abs(targetY-visual.y)>.15
+  if (running && ((previous && since < blend+67) || easingInput || dashAge<125 || (snapshot.map === 'ice' && iceScene?.effects.length))) {
     frameRequest = requestAnimationFrame(renderMatchFrame)
   }
 }
@@ -1568,6 +1590,11 @@ const colorArt = Object.fromEntries(["background", "tiles/tile_pink", "tiles/til
   const img = stageImage('disco','/assets/maps/color_dance/' + file + '.png')
   return [file.split('/').at(-1), img]
 }))
+// Prerendered with the original eight-facet projection at the canvas's maximum
+// resolution. Both tile states retain the original shading, including the safe rim.
+const colorFloor = stageImage('disco','/assets/maps/color_dance/floor-atlas.webp?v=1')
+colorFloor.fetchPriority = 'high'
+const colorFloorCells = [[379,275,140,78,0,0,140,0],[483,275,131,78,280,0,411,0],[588,275,121,78,542,0,663,0],[692,275,111,78,784,0,895,0],[796,275,112,78,1006,0,0,78],[891,275,121,78,112,78,233,78],[986,275,130,78,354,78,484,78],[1081,275,140,78,614,78,754,78],[331,346,159,94,894,78,0,172],[448,346,147,94,159,172,306,172],[564,346,135,94,453,172,588,172],[680,346,123,94,723,172,846,172],[796,346,123,94,969,172,0,266],[901,346,135,94,123,266,258,266],[1005,346,147,94,393,266,540,266],[1109,346,159,94,687,266,846,266],[272,433,183,117,1005,266,0,383],[403,433,168,117,183,383,351,383],[534,433,153,117,519,383,672,383],[665,433,138,117,825,383,963,383],[796,433,138,117,0,500,138,500],[912,433,153,117,276,500,429,500],[1029,433,167,117,582,500,749,500],[1145,433,182,117,916,500,0,617],[195,543,215,149,182,617,397,617],[345,543,196,149,612,617,808,617],[495,543,177,149,1004,617,0,766],[645,543,158,149,177,766,335,766],[796,543,157,149,493,766,650,766],[927,543,176,149,807,766,983,766],[1058,543,195,149,0,915,195,915],[1189,543,214,149,390,915,604,915]]
 const colorLayer = document.createElement('canvas')
 const colorContext = colorLayer.getContext('2d')
 const colorHeading = document.querySelector('#color-heading')
@@ -1620,11 +1647,14 @@ function shadeColorCell(context, col, row, columns, rows, fill, stroke) {
 function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick, tournament, bomb, hit}, slot, displayPlayers) {
   const rows = tiles.length / columns
   const loaded = image => image.complete && image.naturalWidth
-  const key = [canvas.width,canvas.height,disco.safe,disco.targets.join(','),...tiles,...Object.values(colorArt).map(loaded)].join('|')
+  const baked = columns === 8 && rows === 4 && loaded(colorFloor)
+  const safeTiles = new Set(disco.targets)
+  const key = [canvas.width,canvas.height,disco.safe,disco.targets.join(','),...tiles,
+    loaded(colorArt.background),baked || Object.values(colorArt).map(loaded).join(',')].join('|')
   if (key !== colorLayerKey) {
     colorLayerKey = key
-    colorLayer.width = canvas.width
-    colorLayer.height = canvas.height
+    if (colorLayer.width !== canvas.width) colorLayer.width = canvas.width
+    if (colorLayer.height !== canvas.height) colorLayer.height = canvas.height
     colorContext.setTransform(canvas.width/640,0,0,canvas.height/360,0,0)
     colorContext.fillStyle = '#211235'
     colorContext.fillRect(0,0,640,360)
@@ -1632,18 +1662,19 @@ function renderColorDance({players, tiles, columns, tileSize, floor, disco, tick
     tiles.forEach((state,index) => {
       if (state === 'gone') return
       const col = index % columns, row = Math.floor(index / columns)
-      const name = colorTileNames[(col+row)%4]
-      if (loaded(colorArt[name])) {
-        colorContext.filter = disco.targets.includes(index) ? 'brightness(1.22) saturate(1.22)' : 'none'
-        drawColorQuad(colorArt[name],colorBounds[name],col,row,columns,rows,.024)
-        colorContext.filter = 'none'
-      }
-      const sameColor = disco.targets.includes(index)
-      if (!sameColor) shadeColorCell(colorContext,col,row,columns,rows,'rgba(28,11,45,.42)')
-      if (sameColor && loaded(colorArt.safe_rim)) {
-        colorContext.globalAlpha = disco.targets.includes(index) ? 1 : .24
-        drawColorQuad(colorArt.safe_rim,colorBounds.safe_rim,col,row,columns,rows,.024)
-        colorContext.globalAlpha = 1
+      const safe = safeTiles.has(index)
+      if (baked) {
+        const [x,y,w,h,sx,sy,bx,by] = colorFloorCells[index]
+        colorContext.drawImage(colorFloor,safe?bx:sx,safe?by:sy,w,h,x/2.5,y/2.5,w/2.5,h/2.5)
+      } else {
+        const name = colorTileNames[(col+row)%4]
+        if (loaded(colorArt[name])) {
+          colorContext.filter = safe ? 'brightness(1.22) saturate(1.22)' : 'none'
+          drawColorQuad(colorArt[name],colorBounds[name],col,row,columns,rows,.024)
+          colorContext.filter = 'none'
+        }
+        if (!safe) shadeColorCell(colorContext,col,row,columns,rows,'rgba(28,11,45,.42)')
+        if (safe && loaded(colorArt.safe_rim)) drawColorQuad(colorArt.safe_rim,colorBounds.safe_rim,col,row,columns,rows,.024)
       }
     })
   }
@@ -1972,6 +2003,10 @@ function openControls(current) {
       current.inputSentAt = -Infinity
       current.confirmedDirection = null
       sendInput()
+      clearTimeout(current.retryControls)
+      current.retryControls=setTimeout(()=>{
+        if(session===current && current.controls===socket && !current.controlsReady)openControls(current)
+      },1700)
     }
   }
 }
@@ -1984,11 +2019,11 @@ function confirmInput(current, version, directionKey, dash) {
 
 function sendInput() {
   const current = session
-  if (!current?.token || game.hidden) return
+  if (!current?.token || game.hidden || current.snapshot?.winner !== null) return
   const { x, y } = direction()
   const directionKey = x + ',' + y
   const now = performance.now()
-  if (dashPending && now - dashPending.at > 450) dashPending = null
+  if (dashPending && now - dashPending.at > 900) dashPending = null
   const dash = dashPending
   if (current.lastSentDirection !== directionKey || (dash && current.lastSentDash !== dash.id)) {
     current.inputVersion = (current.inputVersion || 0) + 1
@@ -2012,6 +2047,9 @@ function sendInput() {
       control.send(JSON.stringify({type:'input',x,y,seq,dashId:dash?.id}))
       return
     }
+    // A socket stuck open behind a proxy must not keep the live session on an
+    // unhealthy transport. Continue over HTTPS while it reconnects.
+    control.close()
   }
   const params = new URLSearchParams({ room: current.room, x, y, seq })
   if (dash) {
@@ -2035,14 +2073,14 @@ for (const type of ['keydown', 'keyup']) {
     if (!session?.token || game.hidden || document.querySelector('dialog[open]')) return
     if (event.code === 'Space' && !['INPUT', 'SELECT', 'BUTTON'].includes(event.target.tagName)) {
       event.preventDefault()
-      if (type === 'keydown' && !event.repeat && session?.token && !game.hidden) {
+      if (type === 'keydown' && !event.repeat && session.snapshot?.winner === null) {
         session.dashSeq = (session.dashSeq || 0) + 1
         dashPending = { id: session.dashSeq, at: performance.now() }
         const player=session.snapshot?.players.find(p=>p.slot===session.slot)
         if(player?.alive && performance.now()-(session.localDashAt??-Infinity)>500){
           session.localDashAt=performance.now()
           if(pawAudio.unlocked) pawAudio.cue('dash')
-          else pawAudio.unlock()?.then(()=>{if(session?.localDashAt && performance.now()-session.localDashAt<250)pawAudio.cue('dash')})
+          else { pawAudio.cue('dash'); pawAudio.unlock() }
           if(!frameRequest)frameRequest=requestAnimationFrame(renderMatchFrame)
         }
         sendInput()
