@@ -149,59 +149,79 @@ function staysConnected(solid, removed) {
   return remaining.size === 0
 }
 
+// 60s staged shrinking schedule: [triggerTick (30Hz), tilesToCrack]
+// 0-15s: 4, 4 (5.0s apart, outer rim from 4 directions)
+// 15-26s: 3, 3 (5.5s apart, press inward)
+// 26-45s: 2, 2, 2, 2 (5.0s apart, mid-game showdown)
+// 45-60s: 1, 1, 1, 1 (3.5s apart, final duel, ~11 tiles left)
+const iceWaveSchedule = [
+  [150, 4], [300, 4],
+  [465, 3], [630, 3],
+  [795, 2], [945, 2], [1095, 2], [1245, 2],
+  [1380, 1], [1485, 1], [1590, 1], [1695, 1]
+]
+
 function updateTiles(room) {
-  const firstCrack = v3.firstCrack
   for (const tile of room.tiles) {
     if (tile.state === 'crack' && room.tick >= tile.until) tile.state = 'gone'
   }
-  if (room.tick < (room.nextCrack ?? firstCrack)) return
-  room.crackWave = (room.crackWave || 0) + 1
-  room.nextCrack = room.tick + (room.tick < 600 ? 68 : 52)
+  const waveIdx = room.crackWave || 0
+  if (waveIdx >= iceWaveSchedule.length) return
+  const [triggerTick, breaks] = iceWaveSchedule[waveIdx]
+  if (room.tick < triggerTick) return
+  room.crackWave = waveIdx + 1
+
   const hexRing = index => {
     const { q, r } = iceGrid.centers[index]
     return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
   }
-  const solidCount = room.tiles.reduce((n, t) => n + (t.state === 'ice' ? 1 : 0), 0)
-  // Break 2 tiles from different directions while the island is large; switch to 1-by-1 once the arena shrinks.
-  const breaks = solidCount > 18 ? 2 : 1
-  let firstPicked = -1
+  const picked = []
   for (let b = 0; b < breaks; b++) {
     const solid = room.tiles.flatMap((tile, index) => tile.state === 'ice' ? [index] : [])
-    if (solid.length <= 1) return
+    if (solid.length <= 2) return
     const removable = solid.filter(index => staysConnected(solid, index))
     if (!removable.length) return
     const inner = removable.filter(index => hexRing(index) <= 2)
     const outer = removable.filter(index => hexRing(index) === 3)
-    const exposedInner = inner.filter(index => {
-      const neighbors = iceGrid.neighbors[index]
-      return neighbors.some(n => room.tiles[n].state !== 'ice')
-    })
+    const exposedInner = inner.filter(index =>
+      iceGrid.neighbors[index].some(n => room.tiles[n].state !== 'ice')
+    )
     let candidates
-    if (room.crackWave <= 2 && outer.length) {
+    if (waveIdx < 2 && outer.length) {
+      // First two 4-tile waves: clear outer rim from 4 spread-out directions
       candidates = outer
     } else if (inner.length && (!outer.length || Math.random() < 0.65)) {
       candidates = exposedInner.length && Math.random() < 0.7 ? exposedInner : inner
     } else {
       candidates = outer.length ? outer : removable
     }
-    if (b > 0 && firstPicked >= 0) {
-      const a = iceGrid.centers[firstPicked]
-      // Prefer a tile on a different side of the arena (never adjacent to the first tile in the same wave)
-      const far = candidates.filter(idx => {
+
+    let chosen
+    if (picked.length === 0) {
+      chosen = candidates[Math.floor(Math.random() * candidates.length)]
+    } else {
+      // Spread tiles across different directions using farthest-point selection (prefer non-adjacent)
+      const isNonAdj = idx => picked.every(p => !iceGrid.neighbors[p].includes(idx))
+      let pool = candidates.filter(isNonAdj)
+      if (!pool.length) pool = removable.filter(isNonAdj)
+      if (!pool.length) pool = candidates
+      let bestDist = -1
+      const best = []
+      for (const idx of pool) {
         const c = iceGrid.centers[idx]
-        return Math.hypot(c.x - a.x, c.y - a.y) >= iceGrid.radius * 3
-      })
-      const nonAdj = candidates.filter(idx => !iceGrid.neighbors[firstPicked].includes(idx))
-      const anyNonAdj = removable.filter(idx => !iceGrid.neighbors[firstPicked].includes(idx))
-      if (far.length) candidates = far
-      else if (nonAdj.length) candidates = nonAdj
-      else if (anyNonAdj.length) candidates = anyNonAdj
+        const minDist = Math.min(...picked.map(p => {
+          const pc = iceGrid.centers[p]
+          return Math.hypot(c.x - pc.x, c.y - pc.y)
+        }))
+        if (minDist > bestDist + 1) { bestDist = minDist; best.length = 0; best.push(idx) }
+        else if (Math.abs(minDist - bestDist) <= 1) best.push(idx)
+      }
+      chosen = best[Math.floor(Math.random() * best.length)]
     }
-    const chosen = candidates[Math.floor(Math.random() * candidates.length)]
-    if (b === 0) firstPicked = chosen
+    picked.push(chosen)
     const tile = room.tiles[chosen]
     tile.state = 'crack'
-    tile.until = room.tick + 45
+    tile.until = room.tick + 54
   }
 }
 
