@@ -539,6 +539,7 @@
 </main>
 <button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.webp?v=5" alt=""></button>
 <script src="/game-audio.js?r=4"></script>
+<script src="/game-engine.js?r=1"></script>
 <script>
 const form = document.querySelector('.home-layout')
 const nameField = document.querySelector('#name')
@@ -883,6 +884,10 @@ async function connect(mode, options = {}) {
   if(mode!=='friends'){
     if(!await awaitOpeningArtwork(current,opening) || session!==current)return
   }
+  if (mode === 'solo' && window.PawEngine) {
+    startLocalSolo(current, name, selected)
+    return
+  }
   lobbyStatus.textContent=mode==='queue'?'Finding players…':'Connecting…'
   showWaitingPlayers([{name:name||'You',avatar:selected}])
   const params=new URLSearchParams({...options,name,avatar:selected})
@@ -1007,13 +1012,71 @@ function simStepLocal(p, ix, iy, dash, tick, map, cfg, bomb, slot, others = null
         p.vx -= nx * (toward - 0.35)
         p.vy -= ny * (toward - 0.35)
       } else {
-        const impulse = map === 'ice' ? Math.min(1.05, .26 + closing * .18) : Math.min(5, 0.8 + closing * 0.44)
+        const impulse = map === 'ice' ? Math.min(1.65, .45 + closing * .25) : Math.min(5, 0.8 + closing * 0.44)
         const recoil = p.dashUntil > tick ? 0.55 : 1
         p.vx -= nx * impulse * recoil
         p.vy -= ny * impulse * recoil
       }
     }
   }
+}
+
+function startLocalSolo(current, name, avatar) {
+  const { room, player } = PawEngine.createSoloRoom(name, avatar)
+  current.slot = 1
+  current.token = 'local-solo'
+  current.localSolo = { room, player, acc: 0, lastNow: performance.now(), prevPlayers: null, lastMap: null }
+  const first = PawEngine.buildSnapshot(room, Date.now()).fullState
+  current.snapshot = first
+  draw(first, 1, first.players)
+  frameRequest = requestAnimationFrame(runLocalSoloFrame)
+}
+
+function runLocalSoloFrame(now) {
+  frameRequest = 0
+  const current = session
+  const solo = current?.localSolo
+  if (!solo) return
+  const dt = Math.min(80, Math.max(0, now - solo.lastNow))
+  solo.lastNow = now
+  solo.acc = Math.min(100, solo.acc + dt)
+  const { room, player } = solo
+  let latest = current.snapshot
+  while (solo.acc >= SIM_TICK_MS) {
+    solo.acc -= SIM_TICK_MS
+    solo.prevPlayers = latest ? latest.players.map(p => ({ ...p })) : null
+    solo.lastMap = room.map
+    const { x, y } = direction()
+    const len = Math.max(1, Math.hypot(x, y))
+    player.dx = x / len
+    player.dy = y / len
+    player.inputAt = Date.now()
+    if (dashPending) {
+      player.dashRequested = true
+      dashPending = null
+    }
+    latest = PawEngine.advanceRoom(room, Date.now()).fullState
+    if (room.map !== solo.lastMap || latest.tick <= 0) {
+      solo.prevPlayers = null
+      current.localDashAt = undefined
+    }
+    for (const impact of latest.impacts || []) {
+      if (impact.version <= (current.lastAudibleImpact || 0) || !impact.slots.includes(1)) continue
+      current.lastAudibleImpact = impact.version
+      pawAudio.cue('impact')
+    }
+  }
+  current.snapshot = latest
+  const alpha = solo.acc / SIM_TICK_MS
+  const running = latest.tick >= 0 && latest.winner === null
+  const shown = (running && solo.prevPlayers) ? latest.players.map(p => {
+    const prev = solo.prevPlayers.find(c => c.slot === p.slot)
+    if (!prev || !prev.alive || !p.alive || (latest.map === 'boom' && prev.hits !== p.hits)) return p
+    return { ...p, x: prev.x + (p.x - prev.x) * alpha, y: prev.y + (p.y - prev.y) * alpha }
+  }) : latest.players
+  current.displayPlayers = shown
+  draw(latest, 1, shown)
+  frameRequest = requestAnimationFrame(runLocalSoloFrame)
 }
 
 function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
@@ -1033,7 +1096,7 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
       current.snapBuffer = []
       current.renderTick = snapshot.tick
       current.pred = null
-      current.interpDelay = 2.5
+      current.interpDelay = 4.5
       if (previous?.map !== snapshot.map || snapshot.tick < 0) current.localDashAt = undefined
     }
     // Store snapshots by server tick so burst arrivals (e.g. 350ms stall + 5 packets at 0ms) play back smoothly!
@@ -1042,15 +1105,15 @@ function acceptSnapshot(current, snapshot, meMeta = null, ackSeq = null) {
       buf.push({ tick: snapshot.tick, players: snapshot.players, hit: snapshot.hit })
       if (buf.length > 36) buf.splice(0, buf.length - 36)
     }
-    if (current.renderTick === undefined || snapshot.tick - current.renderTick > 12 || snapshot.tick < current.renderTick) {
-      current.renderTick = Math.max(0, snapshot.tick - (current.interpDelay || 2.5))
+    if (current.renderTick === undefined || snapshot.tick - current.renderTick > 35 || snapshot.tick < current.renderTick - 5) {
+      current.renderTick = Math.max(0, snapshot.tick - (current.interpDelay || 4.5))
     }
-    // Adapt jitter buffer gently while keeping rivals close to real time
+    // Adapt jitter buffer smoothly to absorb Render proxy bursts without hopping
     const elapsed = now - (current.receivedAt ?? now)
-    if (!newRound && elapsed > 160 && elapsed < 900) {
-      current.interpDelay = Math.min(4.5, (current.interpDelay || 2.5) + 0.35)
+    if (!newRound && elapsed > 140 && elapsed < 900) {
+      current.interpDelay = Math.min(7.5, (current.interpDelay || 4.5) + 0.45)
     } else if (!newRound && elapsed > 20 && elapsed < 110) {
-      current.interpDelay = Math.max(2.0, (current.interpDelay || 2.5) - 0.05)
+      current.interpDelay = Math.max(3.5, (current.interpDelay || 4.5) - 0.04)
     }
 
     // Reconcile local player prediction against authoritative server state
@@ -1180,14 +1243,16 @@ function renderMatchFrame(now) {
   let sA = null, sB = null
   if (running && buf.length >= 2) {
     const latestTick = buf[buf.length - 1].tick
-    const targetTick = latestTick - (current.interpDelay || 2.5)
-    let rt = (current.renderTick ?? targetTick) + dt / SIM_TICK_MS
-    // Gently pull renderTick toward targetTick without jumping
+    const targetTick = latestTick - (current.interpDelay || 4.5)
+    let rt = current.renderTick ?? targetTick
     const drift = targetTick - rt
-    if (Math.abs(drift) > 10) rt = targetTick
-    else rt += drift * Math.min(1, dt / 320)
-    // Allow at most 1.2 ticks of smooth forward coast during a severe proxy stall
-    current.renderTick = Math.min(latestTick + 1.2, Math.max(buf[0].tick, rt))
+    if (Math.abs(drift) > 35) {
+      rt = targetTick
+    } else {
+      const rate = Math.max(0.82, Math.min(1.35, 1 + drift * 0.08))
+      rt += (dt / SIM_TICK_MS) * rate
+    }
+    current.renderTick = Math.min(latestTick, Math.max(buf[0].tick, rt))
     for (let i = 0; i < buf.length - 1; i++) {
       if (buf[i].tick <= current.renderTick && buf[i + 1].tick >= current.renderTick) {
         sA = buf[i]; sB = buf[i + 1]; break
@@ -2296,7 +2361,7 @@ function confirmInput(current, version, directionKey, dash) {
 
 function sendInput() {
   const current = session
-  if (!current?.token || game.hidden || current.snapshot?.winner !== null) return
+  if (!current?.token || current.localSolo || game.hidden || current.snapshot?.winner !== null) return
   const { x, y } = direction()
   const directionKey = x + ',' + y
   const now = performance.now()
@@ -2361,7 +2426,7 @@ for (const type of ['keydown', 'keyup']) {
           session.localDashAt=performance.now()
           if(pawAudio.unlocked) pawAudio.cue('dash')
           else { pawAudio.cue('dash'); pawAudio.unlock() }
-          if(!frameRequest)frameRequest=requestAnimationFrame(renderMatchFrame)
+          if(!frameRequest && !session.localSolo)frameRequest=requestAnimationFrame(renderMatchFrame)
         }
         sendInput()
       }
@@ -2373,7 +2438,7 @@ for (const type of ['keydown', 'keyup']) {
     if (type === 'keydown') keys.add(key)
     else keys.delete(key)
     sendInput()
-    if (!frameRequest) frameRequest = requestAnimationFrame(renderMatchFrame)
+    if (!frameRequest && !session.localSolo) frameRequest = requestAnimationFrame(renderMatchFrame)
   })
 }
 function clearInput() {
