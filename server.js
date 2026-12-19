@@ -60,6 +60,17 @@ for (const name of cleanedHomeFiles) {
   const file = '/assets/home/clean/' + name + '.png'
   sprites.set(file, readFileSync(__dirname + file))
 }
+// Retain original PNGs for clients that do not advertise WebP.
+const homeWebp = new Map(Object.entries(require('./assets/home/webp-variants.json')).map(
+  ([png, webp]) => ['/' + png, readFileSync(__dirname + '/' + webp)]
+))
+function acceptsWebp(header = '') {
+  return header.split(',').some(value => {
+    const [type, ...params] = value.trim().toLowerCase().split(';')
+    const quality = params.map(param => param.trim()).find(param => param.startsWith('q='))
+    return type.trim() === 'image/webp' && (!quality || Number(quality.slice(2)) > 0)
+  })
+}
 const privateLobbies = new Map()
 const rooms = new Map()
 const queue = []
@@ -736,8 +747,13 @@ http.createServer((req, res) => {
     return
   }
   if (req.method === 'GET' && sprites.has(url.pathname)) {
-    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' })
-      .end(sprites.get(url.pathname))
+    const alternative = homeWebp.get(url.pathname)
+    const webp = alternative && acceptsWebp(req.headers.accept)
+    const data = webp ? alternative : sprites.get(url.pathname)
+    const headers = { 'Content-Type': webp ? 'image/webp' : 'image/png',
+      'Cache-Control': 'public, max-age=3600', 'Content-Length': data.length }
+    if (alternative) headers.Vary = 'Accept'
+    res.writeHead(200, headers).end(data)
     return
   }
   if (req.method === 'GET' && url.pathname === '/health') {
