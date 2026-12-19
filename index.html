@@ -1750,11 +1750,29 @@ function projectBomb(x,y,floor,radius) {
 
 let bombAudioWarning = ''
 let bombAudioBlast = null
+const bombFloor = document.createElement('canvas')
+const bombFloorContext = bombFloor.getContext('2d')
+let bombFloorKey
+function paintBombFloor() {
+  const image=bombArt.background
+  const loaded=image.complete && image.naturalWidth
+  const key=canvas.width+':'+canvas.height+':'+loaded
+  if (bombFloorKey !== key) {
+    bombFloorKey=key
+    if(bombFloor.width!==canvas.width)bombFloor.width=canvas.width
+    if(bombFloor.height!==canvas.height)bombFloor.height=canvas.height
+    const floor=bombFloorContext
+    floor.setTransform(canvas.width/640,0,0,canvas.height/360,0,0)
+    floor.imageSmoothingQuality='high'
+    floor.fillStyle='#532e37'
+    floor.fillRect(0,0,640,360)
+    if(loaded)floor.drawImage(image,0,0,640,360)
+  }
+  ctx.drawImage(bombFloor,0,0,640,360)
+}
 function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles},slot,displayPlayers) {
   const ready = image => image.complete && image.naturalWidth
-  ctx.fillStyle = '#532e37'
-  ctx.fillRect(0,0,640,360)
-  if (ready(bombArt.background)) ctx.drawImage(bombArt.background,0,0,640,360)
+  paintBombFloor()
   const actors = displayPlayers.filter(p=>p.alive).map(p=>({...p,...projectBomb(p.x,p.y,floor,radius)}))
     .sort((a,b)=>a.y-b.y)
   const seconds = Math.max(0,Math.ceil((bomb.ends-tick)/30))
@@ -1837,7 +1855,7 @@ function renderBombPass({players,bomb,tick,floor,radius,tournament,bombObstacles
   paintArenaScores(tournament,players,slot,actors)
   const holder = players.find(p=>p.slot === bomb.holder)
   const label = holder ? (holder.slot === slot ? 'YOU HAVE THE BOMB\n'+seconds+'s' : 'BOMB · '+seconds+'s · '+holder.name) + '\n'+bomb.stage+'/4' : bomb.blast && tick < bomb.blast.until ? 'BOOM!\n'+bomb.stage+'/4' : ''
-  bombStatus.hidden = !label
+  if (bombStatus.hidden === Boolean(label)) bombStatus.hidden = !label
   bombStatus.toggleAttribute('data-urgent', Boolean(holder && seconds <= 3))
   if (bombText.textContent !== label) bombText.textContent = label
 }
@@ -1882,7 +1900,8 @@ function draw({ tournament, map, disco, bomb, players, winner, hit, floor, tiles
   const colorDance = map === 'disco'
   const bombPass = map === 'boom'
   canvas.parentElement.classList.toggle('bomb-view', bombPass)
-  bombHeading.hidden = bombStatus.hidden = !bombPass
+  if (bombHeading.hidden === bombPass) bombHeading.hidden = !bombPass
+  if (!bombPass && !bombStatus.hidden) bombStatus.hidden = true
   canvas.parentElement.classList.toggle('ice-view', ice)
   canvas.parentElement.classList.toggle('color-view', colorDance)
   for (const element of iceHud) element.hidden = !(ice || colorDance || bombPass) || (!ice && element.id === 'ice-heading')
