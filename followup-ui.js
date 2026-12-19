@@ -360,7 +360,7 @@ function paintFinal(tournament, players, slot) {
         center-99,floor-height*scale-26,198,28,'followup-placement'))
     })
   })
-  art.push(uiText('Final Standings',1010,279,420,53,'followup-title'),uiText('Total Points',1375,349,151,35,'followup-small'))
+  art.push(uiText('Final Standings',1010,279,420,53,'followup-title'),uiText('Total Points',1348,349,150,35,'followup-small'))
   ordered.forEach((player,index)=>{
     const center = 270 + [ .307,.484,.66,.835 ][index]*505
     const highlight = player.slot === slot
@@ -387,8 +387,8 @@ function paintFinal(tournament, players, slot) {
     badge.style.filter=['hue-rotate(155deg) saturate(1.4) brightness(1.25)','grayscale(1)','hue-rotate(105deg)',''][rank(player)-1]
     art.push(uiBox(badge,950,center-34,64,64),uiText(String(rank(player)),951,center-20,62,40,'followup-placement'),
       uiBox(avatar,1035,center-30,62,62),
-      uiText(player.name+(player.slot===slot?' (You)':''),1113,center-25,305,50,'followup-name'+(highlight?' followup-leader-name':'')),
-      uiText(String(tournament.totals[player.slot-1]),1400,center-25,112,50,'followup-points'+(highlight?' followup-leader-points':'')))
+      uiText(player.name+(player.slot===slot?' (You)':''),1113,center-25,235,50,'followup-name'+(highlight?' followup-leader-name':'')),
+      uiText(String(tournament.totals[player.slot-1]),1348,center-25,150,50,'followup-points'+(highlight?' followup-leader-points':'')))
   })
   outcomeStage.replaceChildren(...art,playAgain,document.querySelector('#return'))
   uiButton(playAgain,'Play Again',385,788,375,!tournament.hostSlot || tournament.hostSlot===slot)

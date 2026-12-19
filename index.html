@@ -275,7 +275,7 @@
   .followup-name { color:#fff5ff; justify-items:start; text-align:left; display:block; line-height:1.75; white-space:nowrap; text-overflow:ellipsis }
   .followup-leader-name,.followup-leader-points { color:#44234e }
   .followup-rank-message { background-size:auto 137% }
-  .followup-points { justify-items:end; font-variant-numeric:tabular-nums }
+  .followup-points { justify-items:center; font-variant-numeric:tabular-nums }
   .followup-placement { text-shadow:0 2px 3px #201137; }
   .followup-small { font-size:clamp(6px,1cqw,17px) }
   .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=5') center/109% auto no-repeat; }
@@ -2450,5 +2450,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=7"></script>
+<script src="/followup-ui.js?r=8"></script>
 </html>
