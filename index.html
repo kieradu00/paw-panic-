@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paw Panic! · Three-Round Party Match</title>
-<link rel="preload" as="image" href="/assets/home/background.webp?v=5" fetchpriority="high">
+<link rel="preload" as="image" href="./assets/home/background.webp?v=5" fetchpriority="high">
 <style>
   * { box-sizing: border-box }
   body { margin: 0; background: #101d2a; color: #eef7ff; font: 16px system-ui }
@@ -49,7 +49,7 @@
     background:#92658b linear-gradient(160deg,#66449a,#a46195 60%,#df8e8c) center / cover;
     display:grid; place-items:center;
   }
-  #lobby[data-home-background] { background-image:url('/assets/home/background.webp?v=5') }
+  #lobby[data-home-background] { background-image:url('./assets/home/background.webp?v=5') }
   .home-layout img[data-home-decode]:not([data-home-ready]) { visibility:hidden }
   .home-mode-label { position:absolute; inset:4% 0; display:grid; place-items:center;
     border:2px solid #fff0ad; border-radius:1em; box-shadow:0 3px 0 #24153299;
@@ -259,15 +259,15 @@
     display:grid; place-items:center; translate:none; border-radius:0; overflow:clip;
     background:#31204e center/cover no-repeat;
   }
-  #final-screen { background-image:url('/assets/ui/followup/results/background.webp?v=5') }
-  .waiting.followup-screen { background-image:url('/assets/home/background.webp?v=5') }
+  #final-screen { background-image:url('./assets/ui/followup/results/background.webp?v=5') }
+  .waiting.followup-screen { background-image:url('./assets/home/background.webp?v=5') }
   .followup-stage { width:min(100vw,177.77svh); aspect-ratio:16/9; position:relative; container-type:inline-size }
   .followup-stage .followup-art { position:absolute; display:block; max-width:none; object-fit:contain; pointer-events:none }
   .followup-text,.followup-button { position:absolute; display:grid; place-items:center; padding:0 .4em; text-align:center;
     font:800 clamp(7px,1.7cqw,29px)/1.1 'Arial Rounded MT Bold',system-ui,sans-serif;
     color:#fff5ff; overflow:hidden; }
   .followup-title { font-size:clamp(9px,2.4cqw,39px); text-shadow:0 2px #402653 }
-  .followup-rank-message,.followup-count { color:#47294f; background:url('/assets/ui/followup/shared/button_gold.webp?v=5') center/106% auto no-repeat }
+  .followup-rank-message,.followup-count { color:#47294f; background:url('./assets/ui/followup/shared/button_gold.webp?v=5') center/106% auto no-repeat }
   #final-screen .result-title-fallback { font-size:clamp(14px,4cqw,64px); color:#fff0c4; text-shadow:0 2px #36204e; }
   #final-screen .result-panel-fallback { position:absolute; border-radius:2cqw; background:#492f67; border:2px solid #c29ae4; }
   #final-screen .result-podium-fallback { position:absolute; border-radius:2cqw; background:linear-gradient(180deg,#76558d,#48305f); border:2px solid #bd93db; }
@@ -280,8 +280,8 @@
   .followup-points { justify-items:center; font-variant-numeric:tabular-nums }
   .followup-placement { text-shadow:0 2px 3px #201137; }
   .followup-small { font-size:clamp(6px,1cqw,17px) }
-  .followup-strip,#waiting-title,.followup-button { background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=5') center/109% auto no-repeat; }
-  .followup-count,#start-room,#play-again { background-image:url('/assets/ui/followup/shared/button_gold.webp?v=5'); color:#48264a; }
+  .followup-strip,#waiting-title,.followup-button { background:transparent url('./assets/ui/followup/shared/button_purple.webp?v=5') center/109% auto no-repeat; }
+  .followup-count,#start-room,#play-again { background-image:url('./assets/ui/followup/shared/button_gold.webp?v=5'); color:#48264a; }
   .followup-button { border:0; border-radius:2em; cursor:pointer; }
   .followup-button:enabled:hover { filter:brightness(1.13) }
   .followup-button:focus-visible { outline:2px solid #fff4ad }
@@ -310,7 +310,7 @@
   #bomb-status #bomb-text { position:absolute; left:26%; right:6%; top:13%; height:74%; display:grid; place-items:center;
     text-align:center; white-space:pre-line; overflow:hidden; font:850 clamp(8px,1.35vw,25px)/1.15 system-ui; }
   .color-view #ice-timer { left:50% }
-  .v3-return { background-image:url('/assets/ui/playtest_v3/back_to_lobby.webp?v=5') !important; color:transparent !important; }
+  .v3-return { background-image:url('./assets/ui/playtest_v3/back_to_lobby.webp?v=5') !important; color:transparent !important; }
   :is(.ice-view,.color-view,.bomb-view) #leave .ice-button-art { left:50%; top:50%; width:105.4%; translate:-49.65% -51.04%; }
   :is(.ice-view,.color-view,.bomb-view) #leave span { opacity:0; }
   #ice-stats .ice-score-row { grid-template-columns:1.35em 1.8em minmax(0,1fr) 2em; }
@@ -344,7 +344,7 @@
     top:calc(50% + min(42.89svh,24.13vw)); bottom:auto; translate:0 -50%;
   }
   #outcome-stage #play-again,#outcome-stage #return {
-    background:#ffdc8d url('/assets/ui/followup/shared/button_gold.webp?v=5') center/109% auto no-repeat;
+    background:#ffdc8d url('./assets/ui/followup/shared/button_gold.webp?v=5') center/109% auto no-repeat;
     color:#48264a; font-size:clamp(9px,1.85cqw,31px);
   }
   .followup-stage .transition-thumbnail { border-radius:24px; box-shadow:0 0 0 5px #fff3dc,0 6px 15px #47294f88; }
@@ -372,8 +372,8 @@
   dialog h2,dialog h3 {text-align:center;margin:0 0 12px}
   dialog .dialog-close {position:absolute;right:13px;top:11px;margin:0}
   .dialog-close button {border-radius:50%;width:32px;height:32px;padding:0;background:#7846ac;color:#fff;font-size:23px}
-  .dialog-action {min-height:48px;color:white;background:transparent url('/assets/ui/followup/shared/button_purple.webp?v=5') center/100% 100% no-repeat}
-  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('/assets/ui/followup/shared/button_gold.webp?v=5');background-size:contain}
+  .dialog-action {min-height:48px;color:white;background:transparent url('./assets/ui/followup/shared/button_purple.webp?v=5') center/100% 100% no-repeat}
+  #create-room {display:block;margin-inline:auto;width:max-content;max-width:100%;min-height:48px;padding-inline:1.55em;color:#51234b;background-image:url('./assets/ui/followup/shared/button_gold.webp?v=5');background-size:contain}
   .dialog-divider {display:flex;align-items:center;gap:12px;margin:10px 0}
   .dialog-divider::before,.dialog-divider::after {content:"";flex:1;height:1px;background:#d6b7e9}
   #join-room {display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px}
@@ -419,27 +419,27 @@
 <main>
 <section id="lobby">
   <form class="home-layout">
-    <div class="home-logo"><img data-home-decode fetchpriority="high" src="/assets/home/logo.webp?v=5" alt="Paw Panic!"></div>
+    <div class="home-logo"><img data-home-decode fetchpriority="high" src="./assets/home/logo.webp?v=5" alt="Paw Panic!"></div>
     <div class="utilities">
       <button class="art-button utility-button" type="button" data-dialog="help">
-        <img src="/assets/home/top_button_bg.webp?v=5" data-art="top_button_bg" data-home-decode alt="">
-        <span class="utility-icon book"><img data-home-decode src="/assets/home/icon_book.webp?v=5" alt=""></span>
+        <img src="./assets/home/top_button_bg.webp?v=5" data-art="top_button_bg" data-home-decode alt="">
+        <span class="utility-icon book"><img data-home-decode src="./assets/home/icon_book.webp?v=5" alt=""></span>
         <span>How to Play</span>
       </button>
       <span id="home-music"></span>
     </div>
     <div class="showcase">
-      <img class="pedestal" data-home-decode src="/assets/home/podium.webp?v=5" alt="">
-        <img class="hero" data-home-decode fetchpriority="high" src="/assets/home/kiko.webp?v=5" alt="Kiko">
+      <img class="pedestal" data-home-decode src="./assets/home/podium.webp?v=5" alt="">
+        <img class="hero" data-home-decode fetchpriority="high" src="./assets/home/kiko.webp?v=5" alt="Kiko">
     </div>
-    <img class="choose-guide" data-home-decode src="/assets/home/clean/choose_character.webp?v=5" alt="Choose your character">
+    <img class="choose-guide" data-home-decode src="./assets/home/clean/choose_character.webp?v=5" alt="Choose your character">
     <label class="nickname" for="name">Nickname
       <input id="name" maxlength="16" placeholder="Your nickname" autocomplete="nickname">
     </label>
     <div class="home-modes">
-      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="/assets/home/quick_match.webp?v=5" alt="" data-art="quick_match" data-home-decode fetchpriority="high"><span class="home-mode-label gold" aria-hidden="true">Quick Match</span></button>
-      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="/assets/home/friends.webp?v=5" alt="" data-art="friends" data-home-decode fetchpriority="high"><span class="home-mode-label" aria-hidden="true">Play with Friends</span></button>
-      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="/assets/home/solo.webp?v=5" alt="" data-art="solo" data-home-decode fetchpriority="high"><span class="home-mode-label blue" aria-hidden="true">Solo Challenge</span></button>
+      <button class="art-button mode-button" aria-label="Quick Match" value="queue"><img src="./assets/home/quick_match.webp?v=5" alt="" data-art="quick_match" data-home-decode fetchpriority="high"><span class="home-mode-label gold" aria-hidden="true">Quick Match</span></button>
+      <button class="art-button mode-button" type="button" aria-label="Play with Friends" data-dialog="friends"><img src="./assets/home/friends.webp?v=5" alt="" data-art="friends" data-home-decode fetchpriority="high"><span class="home-mode-label" aria-hidden="true">Play with Friends</span></button>
+      <button class="art-button mode-button" aria-label="Solo Challenge" value="solo"><img src="./assets/home/solo.webp?v=5" alt="" data-art="solo" data-home-decode fetchpriority="high"><span class="home-mode-label blue" aria-hidden="true">Solo Challenge</span></button>
     </div>
     <div class="picker" aria-label="Choose your character"></div>
 
@@ -448,11 +448,11 @@
 <dialog id="help" aria-labelledby="help-title">
   <form method="dialog" class="dialog-close"><button aria-label="Close">×</button></form>
   <h2 id="help-title">How to Play</h2>
-  <div class="help-controls"><img loading="lazy" src="/assets/hud/controls.webp?v=5" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
+  <div class="help-controls"><img loading="lazy" src="./assets/hud/controls.webp?v=5" alt="WASD to move. Space to dash or push."><span>Arrow keys also move your character.</span></div>
   <div class="help-maps">
-    <article><img loading="lazy" src="/assets/maps/ice/tiles/ice_normal.webp?v=5" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
-    <article><img loading="lazy" src="/assets/maps/color_dance/tiles/tile_pink.webp?v=5" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
-    <article><img loading="lazy" src="/assets/maps/bomb_pass/props/bomb.webp?v=5" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
+    <article><img loading="lazy" src="./assets/maps/ice/tiles/ice_normal.webp?v=5" alt=""><h3>Ice Panic</h3><p>Avoid cracking ice and dash to push rivals. Be the last one standing.</p></article>
+    <article><img loading="lazy" src="./assets/maps/color_dance/tiles/tile_pink.webp?v=5" alt=""><h3>Color Dance</h3><p>Reach a glowing tile before time runs out. Each tile saves one player, and two misses eliminate you.</p></article>
+    <article><img loading="lazy" src="./assets/maps/bomb_pass/props/bomb.webp?v=5" alt=""><h3>Bomb Pass</h3><p>Tag a rival to pass the bomb. Rank by fewest blasts taken, then least time holding it.</p></article>
   </div>
   <details><summary>Music Credits</summary>
     <p>Music excerpts by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>.
@@ -480,33 +480,33 @@
   <div class="viewport">
     <canvas tabindex="-1" width="640" height="400" aria-label="Match arena"></canvas>
     <div class="hud">
-      <img class="ice-hud-logo" data-arena="all" data-arena-src="/assets/home/logo.webp?v=5" alt="Paw Panic!">
+      <img class="ice-hud-logo" data-arena="all" data-arena-src="./assets/home/logo.webp?v=5" alt="Paw Panic!">
       <div class="hud-info"><p id="challenge"></p><p id="status"></p></div>
-      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="/assets/ui/playtest_v3/back_to_lobby.webp?v=5" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
+      <div class="arena-actions"><button id="leave"><img class="ice-button-art ice-panel-art" data-arena="all" data-arena-src="./assets/ui/playtest_v3/back_to_lobby.webp?v=5" alt=""><span class="ice-hud-text">Back to Lobby</span></button></div>
     </div>
     <aside id="ice-stats" class="ice-art" aria-label="Tournament scores" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="/assets/hud/leaderboard_panel.webp?v=5" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="leaderboard_panel" data-arena="all" data-arena-src="./assets/hud/leaderboard_panel.webp?v=5" alt="">
       <div id="ice-score-rows"></div>
     </aside>
-    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="/assets/hud/ice_title.webp?v=5" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
+    <div id="ice-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-hud-art="ice_title" data-arena="ice" data-arena-src="./assets/hud/ice_title.webp?v=5" alt="Ice Panic. Stay on the ice and be the last one standing!"></div>
     <div id="ice-timer" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="/assets/hud/timer_frame.webp?v=5" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="timer_frame" data-arena="all" data-arena-src="./assets/hud/timer_frame.webp?v=5" alt="">
       <span id="ice-clock"></span>
     </div>
     <div id="ice-round" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="/assets/hud/round_frame.webp?v=5" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="round_frame" data-arena="all" data-arena-src="./assets/hud/round_frame.webp?v=5" alt="">
       <span id="ice-round-text" class="ice-hud-text"></span>
     </div>
     <aside id="ice-controls" class="ice-art" aria-label="WASD to move. Space to dash and push." hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="/assets/hud/controls.webp?v=5" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-hud-art="controls" data-arena="all" data-arena-src="./assets/hud/controls.webp?v=5" alt="">
     </aside>
-    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/color_title.webp?v=5" alt="Color Dance"></div>
+    <div id="color-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="./assets/maps/color_dance/hud/color_title.webp?v=5" alt="Color Dance"></div>
     <div id="color-target" class="ice-art" hidden>
-      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="/assets/maps/color_dance/hud/target_frame.webp?v=5" alt="">
+      <img fetchpriority="low" class="ice-panel-art" data-arena="disco" data-arena-src="./assets/maps/color_dance/hud/target_frame.webp?v=5" alt="">
       <span id="color-target-swatch" aria-hidden="true"></span><span id="color-target-text"></span>
     </div>
-    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="/assets/maps/bomb_pass/hud/title.webp?v=5" alt="Bomb Pass"></div>
-    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="/assets/ui/playtest_v3/bomb_status_frame.webp?v=5" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
+    <div id="bomb-heading" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art" data-arena="boom" data-arena-src="./assets/maps/bomb_pass/hud/title.webp?v=5" alt="Bomb Pass"></div>
+    <div id="bomb-status" class="ice-art" hidden><img fetchpriority="low" class="ice-panel-art bomb-status-v3" alt="" data-arena="boom" data-arena-src="./assets/ui/playtest_v3/bomb_status_frame.webp?v=5" style="--art-width:104.67%;--art-x:-2.16%;--art-y:-9.25%"><span id="bomb-text"></span></div>
     <div id="color-intro" class="ice-art" hidden>Stand on the target color!<strong id="color-intro-count"></strong></div>
     <section id="round-results" hidden></section>
     <div id="late-rule" hidden></div>
@@ -520,7 +520,7 @@
 </div></section>
 <section class="waiting followup-screen" hidden>
   <div id="waiting-stage" class="followup-stage">
-    <img class="waiting-logo" src="/assets/home/logo.webp?v=5" alt="Paw Panic!">
+    <img class="waiting-logo" src="./assets/home/logo.webp?v=5" alt="Paw Panic!">
     <h2 id="waiting-title">Quick Match</h2>
     <p id="lobby-status" role="status"></p>
     <button type="button" id="continue-without-art" hidden>Continue without opening art</button>
@@ -536,9 +536,9 @@
   </div>
 </section>
 </main>
-<button id="global-music" type="button" aria-label="Mute music"><img src="/assets/ui/playtest_v3/music_on.webp?v=5" alt=""></button>
-<script src="/game-audio.js?r=5"></script>
-<script src="/game-engine.js?r=5"></script>
+<button id="global-music" type="button" aria-label="Mute music"><img src="./assets/ui/playtest_v3/music_on.webp?v=5" alt=""></button>
+<script src="./game-audio.js?r=6"></script>
+<script src="./game-engine.js?r=5"></script>
 <script>
 const form = document.querySelector('.home-layout')
 const nameField = document.querySelector('#name')
@@ -590,7 +590,7 @@ function warmArena(arena) {
   }
 }
 const sprites = Object.fromEntries(Object.keys(poses).map(face => {
-  const sprite = stageImage('all','/assets/' + face + '.webp?v=5')
+  const sprite = stageImage('all','./assets/' + face + '.webp?v=5')
   return [face, sprite]
 }))
 const iceArt = Object.fromEntries(Object.entries({
@@ -598,7 +598,7 @@ const iceArt = Object.fromEntries(Object.entries({
   snow: 'effects/snow_puff', splash: 'effects/water_splash',
   ice: 'tiles/ice_normal', crack: 'tiles/ice_warning'
 }).map(([type, file]) => {
-  const image = stageImage('ice','/assets/maps/ice/' + file + '.webp?v=5')
+  const image = stageImage('ice','./assets/maps/ice/' + file + '.webp?v=5')
   return [type, image]
 }))
 const iceStats = document.querySelector('#ice-stats')
@@ -652,21 +652,21 @@ const homePortraits = new Map()
 function loadHomePortrait(avatar) {
   if (homePortraits.has(avatar)) return homePortraits.get(avatar)
   const image = new Image()
-  image.src = '/assets/home/' + avatar + '.webp?v=5'
+  image.src = './assets/home/' + avatar + '.webp?v=5'
   homePortraits.set(avatar, image)
   image.addEventListener('error', () => homePortraits.delete(avatar), { once:true })
   return image
 }
 
-picker.innerHTML = [`<button type="button" class="art-button" data-step="-1" aria-label="Previous character"><img src="/assets/home/arrow_left.webp?v=5" data-art="arrow_left" data-home-decode fetchpriority="low" alt=""></button>`,
+picker.innerHTML = [`<button type="button" class="art-button" data-step="-1" aria-label="Previous character"><img src="./assets/home/arrow_left.webp?v=5" data-art="arrow_left" data-home-decode fetchpriority="low" alt=""></button>`,
   ...rosterIds.map(avatar => `<button type="button" class="art-button avatar" data-avatar="${avatar}" aria-label="${roster[avatar]}" aria-pressed="false">
-    <img src="/assets/home/avatar_${avatar}.webp?v=5" data-art="avatar_${avatar}" data-home-decode fetchpriority="low" alt=""><img class="selection" src="/assets/home/selected_frame.webp?v=5" data-art="selected_frame" data-home-decode fetchpriority="low" alt="" hidden><span>${roster[avatar]}</span>
+    <img src="./assets/home/avatar_${avatar}.webp?v=5" data-art="avatar_${avatar}" data-home-decode fetchpriority="low" alt=""><img class="selection" src="./assets/home/selected_frame.webp?v=5" data-art="selected_frame" data-home-decode fetchpriority="low" alt="" hidden><span>${roster[avatar]}</span>
   </button>`),
-  `<button type="button" class="art-button" data-step="1" aria-label="Next character"><img src="/assets/home/arrow_right.webp?v=5" data-art="arrow_right" data-home-decode fetchpriority="low" alt=""></button>`
+  `<button type="button" class="art-button" data-step="1" aria-label="Next character"><img src="./assets/home/arrow_right.webp?v=5" data-art="arrow_right" data-home-decode fetchpriority="low" alt=""></button>`
 ].join('')
 
 function placeAvatar(avatar) {
-  const path = '/assets/home/' + avatar + '.webp?v=5'
+  const path = './assets/home/' + avatar + '.webp?v=5'
   if (hero.getAttribute('src') !== path) hero.src = path
   hero.alt = roster[avatar]
   const [x, y] = footContact[avatar]
@@ -729,7 +729,7 @@ new MutationObserver(changes => {
 }).observe(lobby, { subtree:true, attributes:true, attributeFilter:['src'] })
 const lobbyBackdrop = new Image()
 lobbyBackdrop.fetchPriority = 'high'
-lobbyBackdrop.src = '/assets/home/background.webp?v=5'
+lobbyBackdrop.src = './assets/home/background.webp?v=5'
 lobbyBackdrop.decode().then(() => { lobby.dataset.homeBackground = '' }).catch(() => {})
 selectAvatar(selected)
 const prefetchRoster = () => { for (const a of rosterIds) if (a !== 'kiko') loadHomePortrait(a) }
@@ -749,7 +749,7 @@ function syncMusicToggle() {
   globalMusic.setAttribute('aria-pressed', String(!pawAudio.enabled))
   const art = globalMusic.firstElementChild
   art.dataset.homeDecode = ''
-  art.src = '/assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.webp?v=5'
+  art.src = './assets/ui/playtest_v3/music_' + (pawAudio.enabled ? 'on' : 'off') + '.webp?v=5'
   if (globalMusic.parentElement !== homeMusic) revealHomeArt(art)
 }
 globalMusic.onclick = event => {
@@ -886,6 +886,12 @@ async function connect(mode, options = {}) {
   }
   if (mode === 'solo' && window.PawEngine) {
     startLocalSolo(current, name, selected)
+    return
+  }
+  if (/\.github\.io$/i.test(location.hostname)) {
+    lobbyStatus.textContent = 'Live multiplayer requires the game server. Please return to the lobby and play Solo Challenge!'
+    showWaitingPlayers([{name: name || 'You', avatar: selected}])
+    cancel.textContent = 'Back to Lobby'
     return
   }
   lobbyStatus.textContent=mode==='queue'?'Finding players…':'Connecting…'
@@ -1840,14 +1846,14 @@ function paintArenaScores(tournament, players, slot, actors) {
       const badgeArt = new Image()
       badgeArt.className = 'ice-panel-art'
       badgeArt.dataset.hudArt = 'rank_badge'
-      badgeArt.src = '/assets/hud/rank_badge.webp?v=5'
+      badgeArt.src = './assets/hud/rank_badge.webp?v=5'
       badgeArt.alt = ''
       const rankText = document.createElement('strong')
       rankText.textContent = rank
       badge.append(badgeArt, rankText)
       if (p.slot === leader) badge.setAttribute('aria-label', 'Rank 1, leader')
       const avatar = new Image()
-      avatar.src = '/assets/home/avatar_' + (p.avatar || 'kiko') + '.webp?v=5'
+      avatar.src = './assets/home/avatar_' + (p.avatar || 'kiko') + '.webp?v=5'
       avatar.alt = ''
       avatar.className = 'ice-score-avatar'
       const name = document.createElement('span')
@@ -1859,7 +1865,7 @@ function paintArenaScores(tournament, players, slot, actors) {
         const art = new Image()
         art.className = 'ice-panel-art'
         art.dataset.hudArt = 'leader_row'
-        art.src = '/assets/hud/leader_row.webp?v=5'
+        art.src = './assets/hud/leader_row.webp?v=5'
         art.alt = ''
         row.append(art)
       }
@@ -1909,7 +1915,7 @@ const colorProjection = makeColorProjection([[440,291],[1232,291],[1463,720],[20
 const colorTileNames = ['tile_pink','tile_cyan','tile_yellow','tile_green']
 const colorBounds = {"tile_pink": [82.07, 89.42, 428.3, 425.85], "tile_cyan": [83.29, 89.42, 427.48, 424.63], "tile_yellow": [81.25, 89.42, 428.71, 424.63], "tile_green": [82.07, 88.19, 429.93, 425.44], "safe_rim": [58.79, 64.61, 322.45, 317.86], "music_spark": [116.75, 63.5, 260.5, 179.25]}
 const colorArt = Object.fromEntries(["background", "effects/music_spark"].map(file => {
-  const img = stageImage('disco','/assets/maps/color_dance/' + file + '.webp?v=5')
+  const img = stageImage('disco','./assets/maps/color_dance/' + file + '.webp?v=5')
   return [file.split('/').at(-1), img]
 }))
 for (const file of ["tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "tiles/tile_green", "effects/safe_rim"]) {
@@ -1917,7 +1923,7 @@ for (const file of ["tiles/tile_pink", "tiles/tile_cyan", "tiles/tile_yellow", "
 }
 // Prerendered with the original eight-facet projection at the canvas's maximum
 // resolution. Both tile states retain the original shading, including the safe rim.
-const colorFloor = stageImage('disco','/assets/maps/color_dance/floor-atlas.webp?v=5')
+const colorFloor = stageImage('disco','./assets/maps/color_dance/floor-atlas.webp?v=5')
 colorFloor.fetchPriority = 'high'
 const colorFloorCells = [[379,275,140,78,0,0,140,0],[483,275,131,78,280,0,411,0],[588,275,121,78,542,0,663,0],[692,275,111,78,784,0,895,0],[796,275,112,78,1006,0,0,78],[891,275,121,78,112,78,233,78],[986,275,130,78,354,78,484,78],[1081,275,140,78,614,78,754,78],[331,346,159,94,894,78,0,172],[448,346,147,94,159,172,306,172],[564,346,135,94,453,172,588,172],[680,346,123,94,723,172,846,172],[796,346,123,94,969,172,0,266],[901,346,135,94,123,266,258,266],[1005,346,147,94,393,266,540,266],[1109,346,159,94,687,266,846,266],[272,433,183,117,1005,266,0,383],[403,433,168,117,183,383,351,383],[534,433,153,117,519,383,672,383],[665,433,138,117,825,383,963,383],[796,433,138,117,0,500,138,500],[912,433,153,117,276,500,429,500],[1029,433,167,117,582,500,749,500],[1145,433,182,117,916,500,0,617],[195,543,215,149,182,617,397,617],[345,543,196,149,612,617,808,617],[495,543,177,149,1004,617,0,766],[645,543,158,149,177,766,335,766],[796,543,157,149,493,766,650,766],[927,543,176,149,807,766,983,766],[1058,543,195,149,0,915,195,915],[1189,543,214,149,390,915,604,915]]
 const colorLayer = document.createElement('canvas')
@@ -1947,7 +1953,7 @@ function drawColorQuad(image, bounds, col, row, columns, rows, gap) {
 }
 
 const v3Sprites = Object.fromEntries(['safe_marker','bomb_alert_rays','run_puff'].map(name=>{
-  const img = stageImage(name==='safe_marker'?'disco':'boom','/assets/ui/playtest_v3/'+name+'.webp?v=5')
+  const img = stageImage(name==='safe_marker'?'disco':'boom','./assets/ui/playtest_v3/'+name+'.webp?v=5')
   return [name,img]
 }))
 const v3Bounds = {"safe_marker": [9.12, 6.29, 243.43, 247.92], "bomb_alert_rays": [40.31, 31.88, 427.5, 264.06], "run_puff": [55.2, 34.63, 429.67, 205.64]}
@@ -2059,7 +2065,7 @@ const bombHeading = document.querySelector('#bomb-heading')
 const bombStatus = document.querySelector('#bomb-status')
 const bombText = document.querySelector('#bomb-text')
 const bombArt = Object.fromEntries(Object.entries({ background:'background', bomb:'props/bomb', pop:'effects/pop_fx', crate:'props/crate', bumper:'props/bumper' }).map(([key,path]) => {
-  const image = stageImage('boom','/assets/maps/bomb_pass/' + path + '.webp?v=5')
+  const image = stageImage('boom','./assets/maps/bomb_pass/' + path + '.webp?v=5')
   return [key,image]
 }))
 
@@ -2460,5 +2466,5 @@ window.addEventListener('blur', clearInput)
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() })
 for (const field of form.querySelectorAll('input, select')) field.addEventListener('focus', clearInput)
 </script>
-<script src="/followup-ui.js?r=8"></script>
+<script src="./followup-ui.js?r=9"></script>
 </html>

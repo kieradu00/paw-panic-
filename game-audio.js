@@ -8,7 +8,7 @@ const pawAudio = (() => {
 
   function load(name) {
     if (!buffers.has(name)) {
-      buffers.set(name, fetch('/assets/music/' + name + '.mp3', {priority:'low'}).then(response => {
+      buffers.set(name, fetch('./assets/music/' + name + '.mp3', {priority:'low'}).then(response => {
         if (!response.ok) throw Error('Music unavailable')
         return response.arrayBuffer()
       }).then(bytes => context.decodeAudioData(bytes)).then(buffer => {

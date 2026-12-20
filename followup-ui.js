@@ -255,7 +255,7 @@ function uiArt(key, x, y, width, maxHeight = Infinity, foot = null) {
   const [path, w, h, [l,t,r,b]] = followupArt[key]
   const scale = Math.min(width / (r-l), maxHeight / (b-t))
   const image = new Image()
-  image.src = '/' + path
+  image.src = './' + path
   image.alt = ''
   image.className = 'followup-art'
   if (foot) {
@@ -293,13 +293,13 @@ const waitingStage = document.querySelector('#waiting-stage')
 const warmedResultArt = new Map()
 function warmResultArt() {
   for (const path of [
-    '/assets/ui/followup/results/background.webp?v=5',
-    '/assets/ui/followup/results/match_complete_title.webp?v=5',
-    '/assets/ui/followup/results/standings_panel.webp?v=5',
-    '/assets/ui/followup/results/winner_podium.webp?v=5',
-    '/assets/ui/followup/shared/button_gold.webp?v=5',
-    '/assets/ui/followup/shared/button_purple.webp?v=5',
-    '/assets/hud/leader_row.webp?v=5'
+    './assets/ui/followup/results/background.webp?v=5',
+    './assets/ui/followup/results/match_complete_title.webp?v=5',
+    './assets/ui/followup/results/standings_panel.webp?v=5',
+    './assets/ui/followup/results/winner_podium.webp?v=5',
+    './assets/ui/followup/shared/button_gold.webp?v=5',
+    './assets/ui/followup/shared/button_purple.webp?v=5',
+    './assets/hud/leader_row.webp?v=5'
   ]) {
     if (warmedResultArt.has(path)) continue
     const image = new Image()
@@ -366,7 +366,7 @@ function paintFinal(tournament, players, slot) {
     const highlight = player.slot === slot
     if (highlight) {
       const row = new Image()
-      row.src='/assets/hud/leader_row.webp?v=5'
+      row.src='./assets/hud/leader_row.webp?v=5'
       row.alt=''
       row.className='followup-art full-standings-row'
       const paintLeader = () => {
@@ -378,10 +378,10 @@ function paintFinal(tournament, players, slot) {
     }
     const avatar = new Image()
     avatar.className='followup-art'
-    avatar.src='/assets/home/avatar_'+(player.avatar||'kiko')+'.webp?v=5'
+    avatar.src='./assets/home/avatar_'+(player.avatar||'kiko')+'.webp?v=5'
     avatar.alt=''
     const badge = new Image()
-    badge.src='/assets/hud/rank_badge.webp?v=5'
+    badge.src='./assets/hud/rank_badge.webp?v=5'
     badge.className='followup-art'
     badge.alt=''
     badge.style.filter=['hue-rotate(155deg) saturate(1.4) brightness(1.25)','grayscale(1)','hue-rotate(105deg)',''][rank(player)-1]
@@ -403,13 +403,13 @@ const roundCopy = {
 }
 const transitionFallback=document.querySelector('#transition-fallback')
 const lateRule=document.querySelector('#late-rule')
-const lockedTransition = import('/transition-locked/transition-locked.mjs?r=3').catch(()=>null)
+const lockedTransition = import('./transition-locked/transition-locked.mjs?r=3').catch(()=>null)
 const warmedLockedRounds=new Map()
 function warmLockedRound(round,priority='high') {
   if (!round || round>3) return Promise.resolve(null)
   if (!warmedLockedRounds.has(round)) {
     const job=lockedTransition.then(async module=>module && ({
-      module, assets:await module.preloadLockedTransition('/transition-locked/assets/',round,priority)
+      module, assets:await module.preloadLockedTransition('./transition-locked/assets/',round,priority)
     })).catch(()=>null)
     warmedLockedRounds.set(round,job)
     job.then(bundle=>{if(!bundle&&warmedLockedRounds.get(round)===job)warmedLockedRounds.delete(round)})
